@@ -87,9 +87,9 @@ Jeu de cartes traditionnel : il garde son nom. 3 à 5 joueurs, un paquet de 52 c
 
 ## Sans Pitié
 
-Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 joueurs. Nos cartes : quatre couleurs (azur, menthe, lavande, pêche) et des jokers.
+Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 6 joueurs. Nos cartes : quatre couleurs (azur, menthe, lavande, pêche) et des jokers.
 
-- Paquet de 164 cartes. Par couleur : chiffres de 0 à 9 en double, 3 Passe, 3 Inverse, 2 « +2 », 2 « +4 », 3 Jette tout, 2 Passe tous. Jokers : 8 Inverse +4, 4 « +6 », 4 « +10 », 8 Roulette.
+- Paquet de 168 cartes. Par couleur : chiffres de 0 à 9 en double, 3 Passe, 3 Inverse, 3 « +2 », 2 « +4 », 3 Jette tout, 2 Passe tous. Jokers : 8 Inverse +4, 4 « +6 », 4 « +10 », 8 Roulette.
 - Chacun reçoit 7 cartes. Une carte chiffre est retournée pour commencer.
 - À son tour, on pose une carte de la couleur demandée, ou du même chiffre ou symbole que la carte du dessus, ou un joker. Qui pose un joker (sauf la Roulette) annonce la couleur demandée.
 - Qui ne peut rien poser pioche jusqu'à tirer une carte jouable, puis joue. On ne pioche pas si on peut jouer.
@@ -486,18 +486,30 @@ Corrigé :
 
 Conformes sans retouche : Havre, Poker de Cuisine (aux deux points ci-dessous près), Fil Rouge, Nuancier, Mot Mystère.
 
-Écarts connus et gardés :
+Second passage, le même jour, à la demande d'Ariane (« fix tous les écarts ») :
 
-- **Panique au Chalet** : on choisit une pièce de destination au lieu d'avancer case par case, et les pions ne se bloquent pas ; le plan est le nôtre (neuf pièces égales) ; l'hypothèse est facultative ; le suspect incarné est attribué, pas choisi ; les objets ne sont pas déplacés.
-- **Magnats du Quartier** : un joueur endetté ne peut pas vendre un bien à un autre joueur ; la faillite peut être déclarée même quand on pourrait encore payer ; aux enchères, qui passe ne revient plus ; pas d'enchères de bâtiments en cas de pénurie.
-- **Sans Pitié** : 164 cartes (la boîte en annonce 168, sans détail publié) ; la main d'un éliminé retourne sous la pioche tout de suite ; jusqu'à 10 joueurs (6 dans la boîte) ; pointage en manches à notre façon.
-- **Rami des Fous** : programmes inventés (36 contrats et 2 soleils contre 63 cartes) ; nombre de cartes exact, et non minimal, par combinaison.
-- **Poker de Cuisine** : bouton « mobile » après une élimination (pas de bouton mort) ; plusieurs tapis incomplets ne rouvrent pas les enchères en s'additionnant.
-- **Secoue-Lettres** : la grille 5 × 5 tire 25 dés parmi les 16 doublés, faute de liste publiée des dés du grand jeu ; trois manches plutôt qu'un score à atteindre.
-- **Le P'tit Bac** : jugement par l'arbitre puis contestation à la majorité de la tablée, à la demande d'Ariane ; pluriels comptés comme doublons.
-- **Entre Deux** : pas de manche de mort subite à égalité ; mode coopératif réservé à 2 ou 3 joueurs.
-- **Nuancier** : pose simultanée et bords qui se touchent, à la demande d'Ariane ; égalité finale non départagée.
-- **Fil Rouge** : le guide peut passer ; validité de l'indice jugée par le programme.
-- **Courtepointe** : ni Dynastie (trois manches) ni Grand Duel (7 × 7).
-- **Serpents et Échelles** : le 6 fait rejouer, selon la tradition du jeu au dé (la version à roue de Hasbro ne le prévoit pas).
-- **Nuit au Village** : pas de capitaine, de petite fille ni de voleur.
+- **Panique au Chalet** : déplacement case par case. Les cases à portée (`atteignables`) sont envoyées à l'écran, qui les allume sur un mini-plan tactile ; `aller` accepte une case ou une pièce. Un pion bloque sa case : on ne la traverse pas, et un pion sur une case de porte ferme cette porte. Un joueur enfermé reste sur place (`finir` pendant le trajet). L'hypothèse est obligatoire en entrant dans une pièce. L'objet nommé est amené dans la pièce (`objets`). Les suspects sont attribués au hasard.
+- **Magnats du Quartier** : un joueur endetté peut proposer un échange pour vendre un bien (`reprise: 'dette'`) ; la faillite est refusée tant que la liquidation couvrirait la dette (`liquidites`, erreur `peut_payer`) ; enchères à la criée : passer n'exclut plus, le bien est adjugé quand tous les autres passent à la suite (`passes`).
+- **Sans Pitié** : 168 cartes (trois « +2 » par couleur, seule composition publiée qui atteint le total de la boîte) ; la main d'un éliminé est mise de côté et revient au prochain remélange (`ecartees`) ; 2 à 6 joueurs ; pointage officiel (cartes des adversaires : chiffre à sa valeur, Action 20, joker 50 ; 250 par éliminé).
+- **Poker de Cuisine** : bouton mort (la grosse blinde avance toujours d'un siège, `siege` et `grosse` dans l'état) ; les tapis incomplets qui valent ensemble une relance complète rouvrent les enchères (`faces`).
+- **Rami des Fous** : le nombre de cartes d'une combinaison est un minimum.
+- **Secoue-Lettres** : fin possible à un score (50 ou 100 points), en réglage.
+- **Entre Deux** : mort subite à égalité (un tour de plus chacune, `prolongation`) ; mode « tous ensemble » ouvert à toute tablée, en réglage.
+- **Nuancier** : à égalité, le donneur le plus récent l'emporte.
+- **Fil Rouge** : le guide ne peut plus passer ; seul le temps écoulé lui fait perdre la main.
+- **Mot Mystère** : un mot déjà essayé peut être rejoué.
+- **Courtepointe** : variantes officielles Dynastie (trois manches, `cumul`) et Grand Duel (deux joueurs, 7 × 7, 48 dominos, `cote`).
+
+Ce qui reste différent du jeu d'origine, et pourquoi :
+
+- **Panique au Chalet** : le plan est le nôtre (neuf pièces égales) : reprendre celui du jeu reviendrait à copier son plateau. On avance d'autant de cases qu'on veut jusqu'au total des dés, sans obligation de l'épuiser.
+- **Magnats du Quartier** : pas d'enchères de bâtiments en cas de pénurie. La règle suppose que plusieurs joueurs réclament au même instant plus que la banque n'a ; ici chacun bâtit quand il veut, et le premier servi l'est.
+- **Rami des Fous** : nos programmes (36 contrats et 2 soleils) ne sont pas ceux du jeu : la liste des 63 cartes n'est publiée nulle part.
+- **Secoue-Lettres** : la grille 5 × 5 tire 25 dés parmi les 16 doublés : les dés français du grand jeu ne sont publiés nulle part.
+- **Sans Pitié** : la composition exacte des 168 cartes n'est pas donnée par l'éditeur ; la nôtre suit la seule liste publiée qui tombe juste.
+- **Le P'tit Bac** : jugement par l'arbitre puis contestation à la majorité de la tablée, et pluriels comptés comme doublons : règles voulues par Ariane.
+- **Nuancier** : pose simultanée et bords qui se touchent : règles voulues par Ariane.
+- **Le Trou d'cul** : règles de la tablée d'Ariane.
+- **Serpents et Échelles** : le 6 fait rejouer, selon la tradition du jeu au dé (la version à roue de Hasbro n'a pas de dé).
+- **Nuit au Village** : le capitaine, la petite fille et le voleur du jeu de base ne sont pas proposés. Ce sont des rôles en plus, pas des règles modifiées.
+- **Fil Rouge** : la validité d'un indice est jugée par le programme, pas par le guide adverse.

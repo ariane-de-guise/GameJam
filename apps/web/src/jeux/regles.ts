@@ -181,7 +181,7 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Une suite : des cartes qui se suivent, toutes de la même couleur. L’as se place avant le 3 (as, fou, 3) ou après le roi.',
                 'Des pareilles : des cartes de même valeur, peu importe la couleur.',
-                'Le nombre de cartes est exact : « suite de 5 » demande cinq cartes, ni plus ni moins. « 2 × » veut dire qu’il faut la combinaison deux fois.',
+                'Le nombre de cartes est un minimum : « suite de 5 » demande au moins cinq cartes. « 2 × » veut dire qu’il faut la combinaison deux fois.',
                 'Certains programmes imposent une valeur (des rois), un point de départ (à partir du 8), une couleur (en ♣), ou interdisent les fous. D’autres permettent une suite aux couleurs mêlées.',
                 'Une combinaison ne peut jamais être faite seulement de fous : il faut au moins une vraie carte.',
             ],
@@ -885,7 +885,8 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'À ton tour',
             points: [
                 'Lance les dés sur ton cellulaire.',
-                'Choisis une pièce. Si elle est assez proche, tu y entres. Sinon, tu t’en approches du nombre de cases obtenu.',
+                'Sur le plan de ton cellulaire, les cases à ta portée s’allument : touche celle où tu veux aller, ou entre dans une pièce assez proche. On avance case par case, sans diagonale.',
+                'Un pion bloque la case où il se tient : on ne la traverse pas, et un pion posé devant une porte la ferme.',
                 'Deux passages secrets relient des pièces d’angle : cuisine et cellier, véranda et atelier. Les emprunter remplace le lancer.',
                 'Tu ne peux pas rentrer dans la pièce d’où tu viens de sortir.',
             ],
@@ -894,7 +895,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'L’hypothèse',
             points: [
                 'Chaque joueur incarne un suspect : ton pion, c’est lui. Les six suspects sont sur le plateau, même ceux que personne n’incarne.',
-                'Quand tu entres dans une pièce, tu peux formuler une hypothèse : un suspect et un objet, dans cette pièce. Le pion du suspect nommé est amené dans la pièce. Tu peux aussi ne rien supposer et finir ton tour.',
+                'Quand tu entres dans une pièce, tu dois formuler une hypothèse : un suspect et un objet, dans cette pièce. Le pion du suspect nommé et l’objet y sont amenés.',
                 'Le joueur suivant regarde sa main. S’il a une de ces trois cartes, il doit t’en montrer une, à toi seul.',
                 'S’il n’en a aucune, c’est au joueur d’après, et ainsi de suite.',
                 'Tout le monde voit qui a montré une carte, ou que personne n’a pu, mais pas quelle carte.',
@@ -954,7 +955,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'Acheter',
             points: [
                 'Si tu t’arrêtes sur une rue, une station ou un service libre, tu peux l’acheter à son prix.',
-                'Si tu ne l’achètes pas, il part aux enchères : chacun, à son tour, mise plus haut ou passe. Le dernier enchérisseur l’emporte, même pour presque rien.',
+                'Si tu ne l’achètes pas, il part aux enchères, à la criée : chacun peut miser plus haut à son tour, même après avoir passé. Le bien est adjugé quand tous les autres passent à la suite.',
             ],
         },
         {
@@ -981,7 +982,8 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Si tu ne peux pas payer, tu dois trouver l’argent : démolir des maisons (à moitié prix) ou hypothéquer des biens.',
                 'Hypothéquer te rapporte la moitié du prix d’achat, mais le bien ne rapporte plus de loyer. Lever l’hypothèque coûte 10 % de plus.',
-                'Si tu ne peux vraiment pas payer, tu fais faillite : tes biens vont à celui que tu devais payer, ou aux enchères si c’est la banque.',
+                'Pour trouver l’argent, tu peux aussi vendre un bien sans bâtiment à un autre joueur, au prix dont vous convenez.',
+                'Si tu ne peux vraiment pas payer, même en liquidant tout, tu fais faillite : tes biens vont à celui que tu devais payer, ou aux enchères si c’est la banque.',
             ],
         },
         {
@@ -1109,6 +1111,8 @@ const PRECISIONS: Record<string, string[]> = {
     ],
     'entre-deux': [
         'L’équipe qui joue en second commence avec 1 point d’avance, pour compenser.',
+        'Si les deux équipes finissent à égalité, chacune joue un tour de plus : celle qui est devant après ces deux tours gagne, sinon on recommence.',
+        'Le réglage « Tous ensemble » fait jouer toute la tablée en coopération, quel que soit le nombre de joueurs.',
     ],
     'ptit-bac': [
         'Une réponse en plusieurs mots rapporte 1 point par mot qui commence par la lettre : « Petit pois » vaut 2 points pour P.',
@@ -1116,18 +1120,25 @@ const PRECISIONS: Record<string, string[]> = {
     'songe-creux': [
         'À trois joueurs, chacun a 7 images en main et les deux joueurs qui ne content pas posent chacun deux images au lieu d’une.',
     ],
-    courtepointe: [
-        'En cas d’égalité, le plus grand territoire l’emporte ; s’il y a encore égalité, le plus grand nombre de couronnes.',
-    ],
-    'poker-de-cuisine': [
-        'Un tapis trop petit pour valoir une relance complète ne rouvre pas les enchères : ceux qui ont déjà parlé peuvent seulement suivre ou se coucher.',
-    ],
     'secoue-lettres': [
         'La grille 4 × 4 utilise seize dés à lettres, chacun une seule fois.',
         'La face « Qu » compte pour deux lettres : QUAI fait quatre lettres en trois cases.',
+        'On peut jouer jusqu’à un score (50 ou 100 points) plutôt qu’un nombre de manches : c’est un réglage.',
     ],
     'sans-pitie': [
-        'En plusieurs manches (réglage), chaque manche rapporte un point par joueur battu, et le gagnant d’une manche commence la suivante. Le total fait le classement.',
+        'Pointage officiel : le gagnant d’une manche marque les cartes restées chez les autres (un chiffre vaut sa valeur, une carte Action 20, un joker 50) et 250 points par joueur éliminé. En plusieurs manches (réglage), le gagnant commence la suivante et le total fait le classement.',
+        'La main d’un joueur éliminé est mise de côté ; elle revient en jeu au prochain remélange.',
+    ],
+    courtepointe: [
+        'En cas d’égalité, le plus grand territoire l’emporte ; s’il y a encore égalité, le plus grand nombre de couronnes.',
+        'Variantes officielles dans les réglages : Dynastie (trois manches, total des points), Grand duel à deux joueurs (domaine de 7 × 7 et les 48 dominos), et deux primes au choix (château au centre, domaine complet).',
+    ],
+    'poker-de-cuisine': [
+        'Un tapis trop petit pour valoir une relance complète ne rouvre pas les enchères : ceux qui ont déjà parlé peuvent seulement suivre ou se coucher. Plusieurs petits tapis qui, ensemble, valent une relance complète les rouvrent.',
+        'Après une élimination, la grosse blinde avance toujours d’un siège : il peut ne pas y avoir de petite blinde pour une main.',
+    ],
+    nuancier: [
+        'À égalité de points, le joueur qui a donné les indices le plus récemment l’emporte.',
     ],
     'magnats-du-quartier': [
         'La partie peut être limitée à 10, 20 ou 30 tours de table (réglage) : à la fin, la plus grosse fortune gagne, en comptant l’argent, les biens à leur prix (moitié prix s’ils sont hypothéqués) et les bâtiments.',
