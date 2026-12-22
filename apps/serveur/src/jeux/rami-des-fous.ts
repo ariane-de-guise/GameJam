@@ -7,8 +7,10 @@ import {
 import {
     type Alea,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     lireReglages,
@@ -131,6 +133,27 @@ export const REGLAGES: OptionJeu[] = [
     },
 ];
 
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Sept programmes pour gagner.',
+        reglages: { objectif: 7 },
+    },
+    {
+        id: 'moyen',
+        nom: 'Demi-partie',
+        description: 'Cinq programmes pour gagner.',
+        reglages: { objectif: 5 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Trois programmes pour gagner.',
+        reglages: { objectif: 3 },
+    },
+];
+
 export interface EtatRami {
     regles: Reglages;
     ordre: string[];
@@ -149,9 +172,9 @@ export interface EtatRami {
     dernier: EvenementRami | null;
 }
 
-export function creerPaquetRami(): CarteRami[] {
+export function creerPaquetRami(paquets = 2): CarteRami[] {
     const cartes: CarteRami[] = [];
-    for (const copie of [0, 1]) {
+    for (let copie = 0; copie < paquets; copie++) {
         for (const couleur of COULEURS) {
             for (let valeur = 1; valeur <= 13; valeur++) {
                 cartes.push({
@@ -270,7 +293,7 @@ export function satisfaire(
     const naturelles = cartes.filter((carte) => !estFou(carte));
     const permises = exigence.couleurs;
     if (
-        cartes.length !== exigence.taille ||
+        cartes.length < exigence.taille ||
         (exigence.sansFou === true && naturelles.length !== cartes.length) ||
         (permises !== undefined &&
             naturelles.some(
@@ -357,7 +380,10 @@ function meneur(etat: Pick<EtatRami, 'ordre' | 'reussis' | 'regles'>) {
 }
 
 function debuterManche(base: Base, alea: Alea): EtatRami {
-    const paquet = melanger(creerPaquetRami(), alea);
+    const paquet = melanger(
+        creerPaquetRami(base.ordre.length > 5 ? 3 : 2),
+        alea,
+    );
     const mains = Object.fromEntries(
         base.ordre.map((joueur, rang) => [
             joueur,
@@ -610,6 +636,7 @@ export const ramiDesFous = definirJeu<EtatRami>({
     joueursMin: 2,
     joueursMax: 6,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
 
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         debuterManche(
@@ -704,4 +731,6 @@ export const ramiDesFous = definirJeu<EtatRami>({
             carte: (main[main.length - 1] as CarteRami).id,
         };
     },
+    bilan: (etat) =>
+        bilanDePoints(etat.ordre, etat.reussis, 'programme', 'programmes'),
 });

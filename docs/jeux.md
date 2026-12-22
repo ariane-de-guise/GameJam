@@ -7,7 +7,8 @@ Chaque jeu reprend les règles d'un jeu connu, jamais son nom, ses illustrations
 1. Au salon, chaque joueur choisit son pseudo de partie. Le jeu se choisit au téléviseur, à la télécommande (`docs/salles.md`). Le nombre de joueurs connectés doit convenir au jeu.
 2. Au lancement, les joueurs déconnectés sont retirés de la salle. Le salon est figé : plus de nouveau joueur ni de changement de pseudo. La liste des participants et leurs pseudos sont figés avec la partie : un joueur qui quitte la salle ou en est retiré en cours de route reste à l'écran comme absent, et le serveur joue pour lui.
 3. Les joueurs jouent leurs coups ; le téléviseur montre l'état public, chaque cellulaire son état privé.
-4. Quand le jeu donne un classement, la partie est finie. Le téléviseur (ou l'hôte, depuis son cellulaire) ramène tout le monde au salon, où l'on peut changer de pseudo et relancer. L'un comme l'autre peut aussi arrêter une partie en cours.
+4. Quand le jeu donne un classement, la partie est finie : le téléviseur affiche le podium et le pointage de chacun (`bilan`), les cellulaires le classement. Le téléviseur (ou l'hôte, depuis son cellulaire) relance alors le même jeu avec les mêmes réglages (`rejouer`), ou ramène tout le monde au salon (`terminer`), où l'on peut changer de pseudo et choisir autre chose. L'un comme l'autre peut aussi arrêter une partie en cours.
+5. Chaque partie finie ajoute une victoire à son gagnant (aux gagnants que désigne `bilan.gagnants`, sinon au premier du classement, et à tous les premiers à égalité de points quand le jeu ne les départage pas : `bilan.departage`). Ces victoires vivent avec la salle : elles s'affichent en étoiles à côté des pseudos, au salon, et disparaissent avec elle.
 
 Un joueur qui se déconnecte garde sa place et la retrouve en revenant. Si c'est à lui de jouer et que le jeu le prévoit, le serveur joue un coup automatique à sa place après 15 secondes, pour ne pas bloquer la table.
 
@@ -15,19 +16,21 @@ Un joueur qui se déconnecte garde sa place et la retrouve en revenant. Si c'est
 
 Un jeu est un objet `DefinitionJeu<Etat>` (`apps/serveur/src/jeux/jeu.ts`), fait de fonctions pures : elles ne modifient jamais l'état reçu, elles en rendent un nouveau.
 
-| Champ                             | Rôle                                                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `id`, `nom`                       | Identifiant technique et nom affiché                                                                       |
-| `joueursMin`, `joueursMax`        | Nombre de joueurs accepté                                                                                  |
-| `creer(joueurs, alea)`            | État de départ, pour les identifiants de joueurs dans l'ordre d'arrivée                                    |
-| `jouer(etat, joueur, coup, alea)` | Nouvel état, ou `{ erreur }` si le coup est refusé. Le coup vient du client : ne jamais se fier à sa forme |
-| `attendus(etat)`                  | Joueurs dont on attend un coup                                                                             |
-| `classement(etat)`                | `null` tant que la partie dure, puis les joueurs du premier au dernier                                     |
-| `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                              |
-| `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                             |
-| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent, ou `null` s'il vaut mieux attendre les autres             |
-| `echeance(etat)`                  | Facultatif : un coup que le serveur jouera lui-même après un délai (temps de réponse écoulé)               |
-| `arbitrage(etat)`                 | Facultatif : des réponses à faire juger par l'arbitre                                                      |
+| Champ                             | Rôle                                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `nom`                       | Identifiant technique et nom affiché                                                                                          |
+| `joueursMin`, `joueursMax`        | Nombre de joueurs accepté                                                                                                     |
+| `creer(joueurs, alea)`            | État de départ, pour les identifiants de joueurs dans l'ordre d'arrivée                                                       |
+| `jouer(etat, joueur, coup, alea)` | Nouvel état, ou `{ erreur }` si le coup est refusé. Le coup vient du client : ne jamais se fier à sa forme                    |
+| `attendus(etat)`                  | Joueurs dont on attend un coup                                                                                                |
+| `classement(etat)`                | `null` tant que la partie dure, puis les joueurs du premier au dernier                                                        |
+| `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                                                 |
+| `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                                                |
+| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent, ou `null` s'il vaut mieux attendre les autres                                |
+| `echeance(etat)`                  | Facultatif : un coup que le serveur jouera lui-même après un délai (temps de réponse écoulé)                                  |
+| `arbitrage(etat)`                 | Facultatif : des réponses à faire juger par l'arbitre                                                                         |
+| `bilan(etat)`                     | Le pointage de fin : une ligne par joueur (points, texte affiché, détail), et au besoin un titre, des équipes et les gagnants |
+| `options`, `prereglages`          | Facultatifs : les réglages de la partie et des formules toutes faites (voir « Réglages d'une partie »)                        |
 
 Le hasard passe toujours par `alea`, jamais par `Math.random` : les tests fournissent un hasard écrit d'avance et vérifient chaque règle.
 
@@ -57,12 +60,13 @@ Les jeux où l'on tape des mots font juger les réponses par un modèle de langa
 
 Jeu du domaine public : il garde son nom. 2 à 6 joueurs.
 
-- Plateau de 100 cases, parcouru en serpentin depuis le coin inférieur gauche. Tous les pions partent de la case 1.
+- Plateau de 100 cases, parcouru en serpentin depuis le coin inférieur gauche. Les pions partent hors du plateau (position 0) : un premier 3 mène à la case 3.
 - À son tour, le joueur lance un dé et avance d'autant. Au pied d'une échelle, il grimpe ; sur la tête d'un serpent, il glisse.
 - Un 6 fait rejouer.
 - Il faut le compte exact pour atteindre la case 100 : sinon le pion ne bouge pas.
 - Le premier arrivé gagne ; les autres sont classés selon leur avancement.
 - Le plateau est tiré au sort parmi quatre, de 8 échelles et 8 serpents chacun. Aucune échelle ni aucun serpent ne commence là où un autre finit.
+- Variantes au choix : gagner en dépassant la case 100, y rebondir (on recule du surplus), un 6 qui ne fait pas rejouer, un 6 obligatoire pour entrer sur le plateau.
 - Coup automatique : le serveur lance le dé pour un joueur absent.
 
 ## Le Trou d'cul
@@ -83,9 +87,9 @@ Jeu de cartes traditionnel : il garde son nom. 3 à 5 joueurs, un paquet de 52 c
 
 ## Sans Pitié
 
-Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 joueurs. Nos cartes : quatre couleurs (azur, menthe, lavande, pêche) et des jokers.
+Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 6 joueurs. Nos cartes : quatre couleurs (azur, menthe, lavande, pêche) et des jokers.
 
-- Paquet de 164 cartes. Par couleur : chiffres de 0 à 9 en double, 3 Passe, 3 Inverse, 2 « +2 », 2 « +4 », 3 Jette tout, 2 Passe tous. Jokers : 8 Inverse +4, 4 « +6 », 4 « +10 », 8 Roulette.
+- Paquet de 168 cartes. Par couleur : chiffres de 0 à 9 en double, 3 Passe, 3 Inverse, 3 « +2 », 2 « +4 », 3 Jette tout, 2 Passe tous. Jokers : 8 Inverse +4, 4 « +6 », 4 « +10 », 8 Roulette.
 - Chacun reçoit 7 cartes. Une carte chiffre est retournée pour commencer.
 - À son tour, on pose une carte de la couleur demandée, ou du même chiffre ou symbole que la carte du dessus, ou un joker. Qui pose un joker (sauf la Roulette) annonce la couleur demandée.
 - Qui ne peut rien poser pioche jusqu'à tirer une carte jouable, puis joue. On ne pioche pas si on peut jouer.
@@ -93,8 +97,9 @@ Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 jo
 - **Pénalités** (+2, +4, Inverse +4, +6, +10) : le joueur visé peut répondre par une carte de pioche au moins aussi forte que la dernière posée, de n'importe quelle couleur ; le total s'additionne et passe au suivant. Sinon il pioche tout et perd son tour.
 - **7** : on échange sa main avec le joueur de son choix. **0** : toutes les mains passent au voisin, dans le sens du jeu.
 - **Roulette** : le joueur suivant choisit une couleur, pioche jusqu'à tirer une carte de cette couleur et perd son tour ; cette couleur devient la couleur demandée.
-- **Sans pitié** : un joueur qui a 25 cartes ou plus après avoir pioché est éliminé ; ses cartes retournent sous la pioche.
-- Le premier à poser sa dernière carte gagne, ou le dernier joueur en lice. Les autres sont classés par nombre de cartes, les éliminés en dernier.
+- **Sans pitié** : un joueur qui a 25 cartes ou plus après avoir pioché est éliminé ; ses cartes sont mises de côté et reviennent au prochain remélange.
+- Le premier à poser sa dernière carte gagne la manche, ou le dernier joueur en lice. Les autres sont classés par nombre de cartes, les éliminés en dernier.
+- Chaque manche rapporte un point par joueur battu, comme au Trou d'cul. La partie classique n'en compte qu'une ; en trois ou cinq manches, le gagnant d'une manche commence la suivante, qui ne part que lorsqu'un joueur la demande, et le total fait le classement (la dernière manche départage).
 - Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
 - Coup automatique : poser la première carte jouable (couleur la plus fréquente de la main pour un joker), sinon piocher ; sous une pénalité, piocher.
 
@@ -110,7 +115,7 @@ Rami à programmes : chacun reçoit une carte-programme secrète qui décrit les
 - Victoire dès le cinquième programme, même avec des cartes en main.
 - Si la pioche et la défausse sont épuisées au moment de piocher, la manche se termine.
 - Coup automatique : piocher la carte cachée, jeter la dernière carte de la main.
-- Non repris : le changement de programme proposé après trois manches ratées.
+- À six joueurs, un troisième jeu de cartes s'ajoute (162 cartes), comme le recommande le livret au-delà de cinq joueurs.
 
 ## Poker de Cuisine
 
@@ -131,13 +136,13 @@ Poker à deux cartes fermées et cinq cartes communes, en tournoi, avec des jeto
 
 Jeu de défausse où chaque carte posée demande un mot : une liste est choisie, et l'on se débarrasse de ses cartes en donnant des réponses qui commencent par leurs lettres. 2 à 8 joueurs. Les listes (`apps/serveur/src/jeux/listes.ts`) sont les nôtres.
 
-- 80 cartes : 62 lettres, 2 jokers (★ : le mot commence par la lettre de son choix) et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes.
+- 78 cartes, comme le paquet de l'édition française : 62 lettres et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes. Le réglage « Jokers » en ajoute deux (★ : le mot commence par la lettre de son choix), comme dans l'édition anglaise.
 - Le premier joueur choisit une liste parmi trois ; son voisin commence. Aux manches suivantes, c'est le gagnant de la manche précédente qui choisit.
 - À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés ; « œ » compte pour « oe »), ou une carte Action, ou l'on pioche une carte et l'on passe.
 - Le mot est jugé par l'arbitre. Accepté, la carte est posée. Refusé, le joueur garde sa carte, pioche une carte et passe. Un mot déjà dit pour cette liste coûte aussi une carte.
 - Si l'arbitre ne peut pas juger, les autres joueurs votent pendant 20 secondes : le mot est refusé seulement si la majorité des votants le refuse.
 - 20 secondes par tour, 10 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.
-- Lettres à bonus : E, I, J, O donnent 1 carte de la pioche à un adversaire ; H, K, U, Y en donnent 2 ; Q, W, X, Z en donnent 3, réparties au choix.
+- Lettres à bonus, selon le livret français de 2021 : E, H, I, J, O, U donnent 1 carte de la pioche à un adversaire ; K, W, Y, Z en donnent 2 ; Q, X en donnent 3, réparties au choix. Le livret cite I et J aux deux niveaux : on a retenu le premier.
 - Si tous les joueurs piochent à la suite sans répondre (pioche volontaire ou temps écoulé), la liste est abandonnée : le joueur qui l'avait choisie en choisit une nouvelle parmi trois, et son voisin reprend.
 - **Demi-tour** : le sens du jeu change. **Halte** : le joueur suivant passe son tour. **Troc** : on échange sa main avec le joueur de son choix. **Nouvelle liste** : on choisit une nouvelle liste parmi trois, et le voisin reprend.
 - On ne finit pas sur une carte Action : la dernière carte posée est une lettre.
@@ -149,13 +154,13 @@ Jeu de défausse où chaque carte posée demande un mot : une liste est choisie,
 
 Un mot à deviner en six essais, tous en même temps, chacun sur son cellulaire. 1 à 8 joueurs.
 
-- Avant de commencer, l'hôte choisit la longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10).
+- La longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10) sont des réglages de la partie, choisis au téléviseur comme les autres : trois mots de 5 lettres par défaut.
 - À chaque manche, le même mot est tiré pour tout le monde parmi les mots courants du dictionnaire. Chacun propose des mots du dictionnaire de la bonne longueur ; accents ignorés.
 - Après chaque essai, chaque lettre est marquée : bien placée, présente mais mal placée, ou absente. Une lettre répétée n'est marquée qu'autant de fois que le mot la contient.
 - Le téléviseur montre la grille de couleurs de chacun, sans les lettres. Le mot n'est révélé qu'à la fin de la manche.
 - La manche se termine quand chacun a trouvé, épuisé ses six essais ou abandonné, ou après 3 minutes.
 - Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu'à 1 ; rien sinon. Le plus de points après la dernière manche gagne.
-- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
+- Coup automatique : un joueur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Secoue-Lettres
 
@@ -174,7 +179,7 @@ Une lettre, douze catégories, et trois minutes pour trouver une réponse par ca
 
 - À chaque manche, une lettre est tirée (les lettres trop rares sont écartées) avec douze catégories prises dans nos listes, jamais deux fois dans la partie.
 - Chacun écrit ses réponses sur son cellulaire ; elles sont gardées au fil de la saisie. La manche s'arrête au bout de 3 minutes, ou quand tout le monde a fini.
-- Une réponse doit commencer par la lettre (accents, majuscules et article initial ignorés). Celles qui le font sont jugées par l'arbitre en une fois.
+- Une réponse doit commencer par la lettre (accents et majuscules ignorés). L'article initial est retiré avant de regarder la lettre et ne peut donc jamais en tenir lieu : « la tuque » vaut pour T, pas pour L. Une réponse qu'un joueur a déjà donnée plus haut dans la même manche ne rapporte rien (`repetee`). Les réponses recevables sont jugées par l'arbitre en une fois.
 - L'arbitre du P'tit Bac reçoit des consignes plus sévères que celui d'Abécé-Choc (`severe` dans la demande d'arbitrage, `CONSIGNES_SEVERES` dans `arbitre.ts`), à la demande d'Ariane : dans le doute, il refuse.
 - Les réponses identiques d'une même catégorie forment un groupe, au singulier comme au pluriel (« fourmi » et « fourmis ») : l'arbitre ne reçoit qu'une question par groupe, et le verdict vaut pour tous ses membres.
 - Si l'arbitre ne peut pas juger, chaque joueur marque les réponses des autres qu'il refuse, pendant 90 secondes : une réponse est refusée si plus de la moitié des autres joueurs la refusent.
@@ -193,8 +198,8 @@ Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueur
 - Chaque mot formé rapporte la somme de ses lettres. Les cases de prime ne comptent que pour les tuiles posées ce tour-ci : lettre double ou triple, mot double ou triple (la case centrale double le premier mot). Poser ses sept tuiles d'un coup rapporte 50 points de plus.
 - Un joker prend la lettre qu'on lui donne et la garde ; il vaut zéro.
 - Au lieu de poser, on peut échanger des tuiles (tant qu'il en reste au moins sept dans le sac) ou passer.
-- Un coup refusé (placement interdit ou mot inconnu) ne coûte rien : on reprend ses tuiles et on rejoue.
-- La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.
+- Un mot refusé par le dictionnaire fait perdre le tour, comme le veut le règlement de la FISF (réglage « on réessaie » pour une table plus indulgente). Un placement interdit ne coûte rien : on reprend ses tuiles et on rejoue.
+- La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé trois fois de suite (`PASSES_POUR_FINIR`) : chacun perd alors la valeur de ses tuiles. Un tour perdu sur un mot refusé compte comme une passe ; un échange remet le compte à zéro.
 - Coup automatique : passer.
 
 ## Gribouillis
@@ -208,7 +213,7 @@ Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait
 - Le premier à trouver marque 100 points, le suivant 80, puis 60, puis 40 pour tous les autres. Le dessinateur marque 30 points par joueur qui a trouvé.
 - Le tour s'arrête quand tout le monde a trouvé ou à la fin du temps ; le mot est alors révélé.
 - Le plus de points à la fin gagne.
-- Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
+- Coup automatique : un dessinateur absent reçoit un mot au hasard ; un devineur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Fil Rouge
 
@@ -255,12 +260,20 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 
 Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaque nuit, et le village en élimine un chaque jour. 5 à 12 joueurs. Le téléviseur fait le narrateur ; chacun garde son rôle secret sur son cellulaire.
 
-- Rôles : 1 loup-garou jusqu'à 5 joueurs, 2 de 6 à 8, 3 à partir de 9 ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
-- **Nuit.** La voyante découvre le rôle d'un joueur. Les loups désignent chacun une proie : la plus désignée est attaquée (à égalité, la première dans l'ordre de la table). La sorcière apprend qui est attaqué ; elle peut le sauver avec sa potion de vie et tuer un joueur avec sa potion de mort, une seule fois chacune dans la partie.
-- Quand un rôle est mort, son moment de la nuit dure quand même quelques secondes, pour ne rien trahir.
-- **Jour.** Le téléviseur annonce les morts de la nuit et leur rôle. Le village débat (3 minutes, ou moins si la majorité des vivants demande le vote), puis chaque vivant vote contre un autre joueur. Le plus désigné est éliminé et son rôle révélé ; à égalité, personne ne l'est.
-- **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes).
-- Le village gagne quand tous les loups-garous sont morts. Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres vivants.
+- Rôles de la partie classique : 1 loup-garou jusqu'à 7 joueurs, 2 de 8 à 11, 3 à 12 (en réglage manuel, toujours moins de la moitié de la tablée) ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
+- **Rôles au choix**, à la demande d'Ariane : les réglages fixent le nombre de loups (1 à 4, ou selon la tablée) et, rôle par rôle, la voyante, la sorcière, le chasseur, Cupidon, le garde et l'ancien. `composer` ne donne jamais aux loups la moitié de la tablée, et laisse tomber les derniers rôles demandés quand il n'y a pas assez de joueurs.
+- **Cupidon** unit deux joueurs la première nuit (lui compris s'il veut). Quand l'un meurt, l'autre meurt de chagrin. Un loup et un villageois amoureux gagnent ensemble s'ils sont les deux derniers en vie.
+- **Garde** : chaque nuit, il protège un joueur des loups, lui compris, jamais le même deux nuits de suite. La sorcière apprend alors que les loups n'ont fait aucune victime.
+- **Ancien** : il survit à la première attaque des loups.
+- Ordre de la nuit : Cupidon (première nuit), voyante, garde, loups, sorcière. Un rôle qui n'est pas dans la partie ne prend aucun temps.
+- Autres réglages : rôle des morts révélé ou gardé secret jusqu'à la fin, égalité au vote (second vote par défaut, sinon personne ou tirage au sort), durée du débat, rythme des autres moments.
+- **Nuit.** La voyante découvre le rôle d'un joueur. Les loups désignent chacun une proie : la plus désignée est attaquée (à égalité, tirage au sort entre les ex æquo). La sorcière apprend qui est attaqué ; elle peut le sauver avec sa potion de vie et tuer un joueur avec sa potion de mort, une seule fois chacune dans la partie.
+- Quand un rôle de la partie est mort, son moment de la nuit dure quand même quelques secondes, pour ne rien trahir.
+- **Jour.** Le téléviseur annonce les morts de la nuit et leur rôle. Le village débat (3 minutes, ou moins si la majorité des vivants demande le vote), puis chaque vivant vote contre un autre joueur. Le plus désigné est éliminé et son rôle révélé ; à égalité, un second vote oppose les seuls ex æquo (`candidats`), et si l'égalité persiste personne n'est éliminé.
+- **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes, puis une cible au hasard : le tir n'est pas facultatif).
+- **Ancien, suite.** S'il est tué par le vote, le poison ou le chasseur, tous les villageois perdent leurs pouvoirs jusqu'à la fin (`pouvoirsPerdus`) : voyante, garde et sorcière gardent leur moment de nuit sans pouvoir agir, et le chasseur ne tire plus.
+- **Amoureux.** Un amoureux ne peut ni voter contre son aimé, ni le dévorer, l'empoisonner ou lui tirer dessus.
+- Le village gagne quand tous les loups-garous sont morts. Les loups gagnent quand il ne reste qu'eux. S'il ne reste personne (un chasseur peut tout emporter), aucun camp ne gagne.
 - Les morts ne parlent plus et ne votent plus.
 - Coup automatique : un joueur absent est tenu pour prêt au début et laisse passer les annonces ; aucun choix n'est fait à sa place, et chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
 
@@ -273,8 +286,8 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 - Le conteur choisit une de ses images et lui donne un titre libre (80 caractères au plus ; 2 minutes, sinon son tour passe). Chaque autre joueur choisit dans sa main l'image qui va le mieux avec ce titre (90 secondes, sinon sa première image est prise).
 - Les images sont mélangées et montrées au téléviseur. Chacun, sauf le conteur, vote pour celle qu'il croit être celle du conteur ; on ne vote pas pour la sienne.
 - Si tout le monde ou personne ne trouve l'image du conteur : il ne marque rien, les autres marquent 2 points. Sinon, le conteur et ceux qui ont trouvé marquent 3 points.
-- En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus. Si personne n'a voté à la fin du temps, personne ne marque.
-- Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
+- En plus, chaque joueur marque 1 point par vote reçu sur son image, sans plafond. Si personne n'a voté à la fin du temps, personne ne marque.
+- Chacun repioche une image ; quand la pioche ne suffit plus, les images déjà jouées (`defausse`) sont remélangées. La partie s'arrête quand un joueur atteint 30 points.
 - Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Géo-Flair
@@ -289,7 +302,7 @@ En mode rues, les écrans reçoivent les coordonnées du point de départ pour c
 Si Google ne répond pas (réseau, clé refusée, quota), l'écran l'indique et réessaie à la manche suivante ; la partie ne bascule pas vers les photos en cours de route.
 
 - À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun place son épingle avant la fin du temps (60 secondes en mode photos, 120 en mode rues) ; chaque touche sur la carte rapproche la vue.
-- La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1840 à 2000 km, presque rien au-delà de 10 000 km). Pas de réponse, pas de point.
+- La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1300 à 2000 km, presque rien au-delà de 8 000 km ; `5000 × e^(−km / 1492)`, la formule que la communauté prête au jeu d'origine). Pas de réponse, pas de point.
 - Le lieu, les épingles de tous et le crédit de la photo s'affichent à la fin de la manche. Le plus de points après cinq manches gagne.
 - **Photos** : `apps/web/public/geo/`, tirées de Wikimedia Commons sous licences libres (domaine public, CC0, CC BY, CC BY-SA). L'auteur, la licence et la source de chacune sont dans `apps/serveur/src/jeux/lieux.ts` et dans `docs/credits-photos.md`, et le crédit s'affiche en jeu à la fin de chaque manche. Les fichiers sont numérotés et la liste des crédits n'est pas servie par le site ; qui va lire le dépôt peut tout de même retrouver un lieu d'après son numéro, ce qui reste acceptable entre amis.
 - **Carte** : le contour des terres vient de Natural Earth (domaine public), converti par le même script en un tracé SVG (`apps/web/src/jeux/monde.ts`).
@@ -337,6 +350,7 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - Le service atteint par une carte se paie dix fois de nouveaux dés, lancés pour l'occasion, s'il appartient à un autre joueur.
 - Un bien hypothéqué qui change de mains, par échange ou par faillite, coûte tout de suite à celui qui le reçoit 10 % de l'hypothèque. Un échange que l'un des deux ne peut pas payer, intérêts compris, est refusé ; l'héritier d'un failli paie ce qu'il peut.
 - Celui qui vient de recevoir un bien hypothéqué peut lever l'hypothèque sans second intérêt, pour la moitié du prix, jusqu'à la fin du tour en cours (`exemptes`) ; plus tard, la levée coûte de nouveau 10 % de plus.
+- Partie à durée limitée (réglage) : après 10, 20 ou 30 tours de table, la partie s'arrête et la plus grosse fortune gagne (`fortune` : argent, biens à leur prix, moitié prix s'ils sont hypothéqués, bâtiments à leur prix).
 - Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
 
 ## Havre
@@ -359,31 +373,48 @@ Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueur
 
 ## Réglages d'une partie
 
-Un jeu peut déclarer des réglages (`options` dans sa définition, type `OptionJeu`) : un identifiant, un nom, une liste de choix et la valeur par défaut, qui est toujours la règle d'origine. Le téléviseur les affiche sur la fiche du jeu, à la place du résumé en trois étapes (qui reste dans « Lire les règles ») ; la touche OK fait défiler les choix, et « Jouer » les envoie avec `lancer`. Le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`.
+Un jeu déclare ses réglages (`options` dans sa définition, type `OptionJeu`) : un identifiant, un nom, une liste de choix et la valeur par défaut, qui est toujours la règle d'origine. Il peut aussi proposer des formules toutes faites (`prereglages`, type `Prereglage`) : un nom, une phrase de description et les valeurs qu'elles imposent ; la première est toujours « Classique », égale aux valeurs par défaut (vérifié par `bilans.test.ts` pour tous les jeux).
 
-| Jeu                  | Réglages                                                                       |
-| -------------------- | ------------------------------------------------------------------------------ |
-| Secoue-Lettres       | grille 4 × 4 ou 5 × 5, manches, temps de recherche, longueur minimale des mots |
-| Le P'tit Bac         | manches, temps d'écriture, nombre de catégories                                |
-| Mot Mystère          | essais, temps par manche                                                       |
-| Gribouillis          | temps pour dessiner                                                            |
-| Abécé-Choc           | cartes au départ, manches à gagner, temps par tour                             |
-| Fil Rouge            | temps pour l'indice, temps pour deviner                                        |
-| Entre Deux           | points pour gagner, temps pour le curseur                                      |
-| Nuancier             | temps pour poser, nuances proposées au donneur                                 |
-| Songe-Creux          | points pour gagner, images en main                                             |
-| Géo-Flair            | manches, temps pour deviner                                                    |
-| Sans Pitié           | cartes au départ, seuil d'élimination                                          |
-| Rami des Fous        | programmes pour gagner                                                         |
-| Trou de Cul          | manches                                                                        |
-| Poker de Cuisine     | jetons au départ, rythme des blindes                                           |
-| Magnats du Quartier  | argent au départ, salaire                                                      |
-| Havre                | points pour gagner                                                             |
-| Serpents et Échelles | arrivée par lancer exact ou dépassement permis                                 |
+Sur la fiche du jeu, le téléviseur montre les formules en pastilles : en choisir une règle tout d'un coup. Le bouton « Réglages » ouvre un panneau où chaque réglage se change à la touche OK ; une combinaison qui ne correspond à aucune formule s'affiche « Sur mesure ». Le dernier choix fait pour un jeu est gardé par le téléviseur (`localStorage`). « Jouer » envoie les valeurs avec `lancer` ; le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`. La salle les garde aussi (`partie.reglages`) pour « Rejouer ».
 
-Tuiles et Lettres (mot refusé : on réessaie ou tour perdu), Nuit au Village (rythme : tous les délais plus courts ou plus longs), Courtepointe (primes de fin de partie) et Panique au Chalet (un, deux ou trois dés) ont aussi les leurs.
+| Jeu                  | Réglages                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Secoue-Lettres       | grille 4 × 4 ou 5 × 5, manches, temps de recherche, longueur minimale des mots                           |
+| Le P'tit Bac         | manches, temps d'écriture, nombre de catégories                                                          |
+| Mot Mystère          | longueur du mot, manches, essais, temps par manche                                                       |
+| Gribouillis          | temps pour dessiner, dessins par joueur, lettres dévoilées ou non                                        |
+| Abécé-Choc           | cartes au départ, manches à gagner, temps par tour                                                       |
+| Fil Rouge            | temps pour l'indice, temps pour deviner, nombre de pièges (1 à 3, pris sur les mots neutres)             |
+| Entre Deux           | points pour gagner, temps pour le curseur                                                                |
+| Nuancier             | temps pour poser, nuances proposées au donneur, tours par joueur                                         |
+| Nuit au Village      | nombre de loups, chaque rôle un à un, capitaine, rôle des morts, égalité au vote, durée du débat, rythme |
+| Songe-Creux          | points pour gagner, images en main                                                                       |
+| Géo-Flair            | manches, temps pour deviner                                                                              |
+| Sans Pitié           | cartes au départ, seuil d'élimination, manches                                                           |
+| Rami des Fous        | programmes pour gagner                                                                                   |
+| Trou de Cul          | manches                                                                                                  |
+| Poker de Cuisine     | jetons au départ, rythme des blindes                                                                     |
+| Magnats du Quartier  | argent au départ, salaire, durée de la partie                                                            |
+| Havre                | points pour gagner                                                                                       |
+| Serpents et Échelles | arrivée (lancer exact, dépassement ou rebond), effet du 6, 6 obligatoire pour partir                     |
+| Tuiles et Lettres    | mot refusé : on réessaie ou tour perdu                                                                   |
+| Courtepointe         | primes de fin de partie                                                                                  |
+| Panique au Chalet    | un, deux ou trois dés                                                                                    |
 
-Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, et couvrir une valeur autre que celle par défaut dans les tests.
+Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, couvrir une valeur autre que celle par défaut dans les tests, et compléter les formules qui doivent la fixer.
+
+## Pointage de fin de partie
+
+Chaque jeu donne un `bilan(etat)` : le serveur le joint à la vue de la partie dès qu'il y a un classement, et les écrans l'affichent tel quel (`apps/web/src/jeux/classement.tsx`), sans rien recalculer. Une ligne par joueur : `points` (un nombre, ou `null` quand le jeu ne compte pas de points), `texte` (ce qui s'affiche à côté du pseudo) et un `detail` facultatif.
+
+| Ce que le jeu compte                | Jeux                                                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Des points                          | P'tit Bac, Secoue-Lettres, Mot Mystère, Gribouillis, Nuancier, Songe-Creux, Géo-Flair, Tuiles et Lettres, Courtepointe, Havre, Trou d'cul, Sans Pitié |
+| Autre chose, dit avec son unité     | Serpents et Échelles (case atteinte), Rami des Fous (programmes), Abécé-Choc (manches), Poker de Cuisine (jetons), Magnats du Quartier (fortune)      |
+| Des équipes (`equipes`, `gagnants`) | Fil Rouge (mots trouvés), Entre Deux (points ; en coopératif, le total commun et aucun gagnant), Nuit au Village (camp, rôle et sort de chacun)       |
+| Un dénouement (`titre`)             | Panique au Chalet (qui a trouvé, qui s'est trompé, cartes vues)                                                                                       |
+
+Deux joueurs à égalité de points partagent le même rang à l'écran.
 
 ## Relecture de fidélité (décembre 2026)
 
@@ -409,16 +440,78 @@ Deuxième lot :
 
 Troisième lot (règle de l'éditeur relue le 12 décembre 2026) :
 
-- **Abécé-Choc** : lettres à bonus de la règle d'origine (E, I, J, O ; H, K, U, Y ; Q, W, X, Z), deux jokers, liste abandonnée quand tous piochent à la suite.
+- **Abécé-Choc** : lettres à bonus (table corrigée depuis d'après le livret français, voir plus bas), liste abandonnée quand tous piochent à la suite.
 - **Rami des Fous** : sept programmes pour gagner par défaut.
 
-Écarts connus et gardés : dans Abécé-Choc, le Troc échange toujours la main entière (la règle d'origine permet aussi une seule carte) et aucune carte Action ne peut être posée en dernier (la règle d'origine ne l'interdit que pour Nouvelle liste) ; le nombre exact d'exemplaires de chaque lettre n'est pas publié, le nôtre est une estimation.
+Abécé-Choc : le Troc de la main entière et l'interdiction de finir sur une carte Action sont bien les règles du livret français ; seule l'édition anglaise diffère.
 
 Retours de partie (15 décembre 2026), à la demande d'Ariane après une soirée de jeu :
 
 - Aucune manche ne commence d'elle-même après un écran de résultats (P'tit Bac, Nuancier, Secoue-Lettres, Mot Mystère, Gribouillis, Géo-Flair, Entre Deux, Songe-Creux) : ni échéance ni coup automatique dans ces phases, il faut qu'un joueur touche le bouton.
 - **Le P'tit Bac** : contestation des verdicts, pluriels comptés comme doublons, réponses identiques jugées ensemble, arbitre plus sévère.
 - **Nuancier** : pose simultanée, bords du tableau qui se touchent.
-- Le classement final affiche les points de chacun quand le jeu en compte (`pointagesDe` dans `apps/web/src/jeux/commun.ts`).
+- Le classement final affiche les points de chacun quand le jeu en compte (`bilan` de chaque jeu, affiché par `apps/web/src/jeux/classement.tsx`).
 - **Tuiles et Lettres** : la lettre choisie pour un joueur ne peut plus s'appliquer à une autre tuile.
 - **Le Trou d'cul** : règles de la tablée d'Ariane (jokers, 2 qui vaut une paire, un seul tour de table, le trou d'cul ouvre, 3 à 5 joueurs).
+
+Grand chantier (21 décembre 2026), à la demande d'Ariane :
+
+- Pointage de fin pour les 21 jeux (`bilan`), podium au téléviseur, bouton « Rejouer », victoires de la soirée en étoiles.
+- Formules toutes faites pour les 21 jeux et panneau de réglages au téléviseur.
+- **Nuit au Village** : rôles au choix, Cupidon, garde, ancien, rôle des morts secret, égalité tirée au sort, durée du débat.
+- **Sans Pitié** : parties en plusieurs manches, un point par joueur battu.
+- **Magnats du Quartier** : partie limitée en tours de table, gagnée à la fortune.
+- **Mot Mystère** : la longueur et les manches se règlent au téléviseur, il n'y a plus d'écran de réglage sur le cellulaire de l'hôte.
+- **Serpents et Échelles**, **Gribouillis**, **Nuancier**, **Fil Rouge** : nouveaux réglages (voir le tableau).
+
+## Relecture contre les règles officielles (21 décembre 2026)
+
+À la demande d'Ariane, chaque jeu a été comparé ligne à ligne à la règle de son éditeur (livrets lus : Crack List 2021, UNO Show 'Em No Mercy, Jok-R-ummy, Big Boggle, règlement FISF 2025-2026, Codenames, Wavelength, Hues and Cues, Loups-garous « Best Of », Dixit 2021, Kingdomino, Clue 2011, Monopoly 2007, Catan 2020).
+
+Corrigé :
+
+- **Secoue-Lettres** : la face « Qu » (une case, deux lettres) ; plus de Q seul.
+- **Tuiles et Lettres** : mot refusé = tour perdu ; fin après trois passes de chacun.
+- **Le P'tit Bac** : l'article ne tient pas lieu de lettre, les petits mots (de, du, la…) ne comptent pas dans le bonus, une réponse répétée ne rapporte rien.
+- **Abécé-Choc** : lettres à bonus du livret français, paquet de 78 cartes sans joker, sens horaire rétabli après Nouvelle liste.
+- **Sans Pitié** : à deux joueurs, l'Inverse +4 retombe sur celui qui le pose.
+- **Rami des Fous** : troisième jeu de cartes à six joueurs.
+- **Serpents et Échelles** : départ hors du plateau.
+- **Magnats du Quartier** : plus de caution payable au troisième tour de prison (il faut lancer).
+- **Courtepointe** : les deux primes se choisissent séparément.
+- **Géo-Flair** : décroissance des points alignée sur celle du jeu d'origine.
+- **Entre Deux** : le point d'avance va à l'équipe qui joue en second (il allait toujours à Azur) ; palier « 25 et plus » du mode coopératif.
+- **Songe-Creux** : la défausse est remélangée au lieu de finir la partie ; bonus de votes sans plafond.
+- **Nuit au Village** : victoire des loups quand il ne reste qu'eux, aucun gagnant sans survivant, nombre de loups, second vote, tir obligatoire du chasseur, Ancien complet, amoureux qui ne se nuisent pas, proie tirée au sort en cas de désaccord.
+
+Conformes sans retouche : Havre, Poker de Cuisine (aux deux points ci-dessous près), Fil Rouge, Nuancier, Mot Mystère.
+
+Second passage, le même jour, à la demande d'Ariane (« fix tous les écarts ») :
+
+- **Panique au Chalet** : déplacement case par case. Les cases à portée (`atteignables`) sont envoyées à l'écran, qui les allume sur un mini-plan tactile ; `aller` accepte une case ou une pièce. Un pion bloque sa case : on ne la traverse pas, et un pion sur une case de porte ferme cette porte. Un joueur enfermé reste sur place (`finir` pendant le trajet). L'hypothèse est obligatoire en entrant dans une pièce. L'objet nommé est amené dans la pièce (`objets`). Les suspects sont attribués au hasard.
+- **Magnats du Quartier** : un joueur endetté peut proposer un échange pour vendre un bien (`reprise: 'dette'`) ; la faillite est refusée tant que la liquidation couvrirait la dette (`liquidites`, erreur `peut_payer`) ; enchères à la criée : passer n'exclut plus, le bien est adjugé quand tous les autres passent à la suite (`passes`).
+- **Sans Pitié** : 168 cartes (trois « +2 » par couleur, seule composition publiée qui atteint le total de la boîte) ; la main d'un éliminé est mise de côté et revient au prochain remélange (`ecartees`) ; 2 à 6 joueurs ; pointage officiel (cartes des adversaires : chiffre à sa valeur, Action 20, joker 50 ; 250 par éliminé).
+- **Poker de Cuisine** : bouton mort (la grosse blinde avance toujours d'un siège, `siege` et `grosse` dans l'état) ; les tapis incomplets qui valent ensemble une relance complète rouvrent les enchères (`faces`).
+- **Rami des Fous** : le nombre de cartes d'une combinaison est un minimum.
+- **Secoue-Lettres** : fin possible à un score (50 ou 100 points), en réglage.
+- **Entre Deux** : mort subite à égalité (un tour de plus chacune, `prolongation`) ; mode « tous ensemble » ouvert à toute tablée, en réglage.
+- **Nuancier** : à égalité, le donneur le plus récent l'emporte.
+- **Fil Rouge** : le guide ne peut plus passer ; seul le temps écoulé lui fait perdre la main.
+- **Mot Mystère** : un mot déjà essayé peut être rejoué.
+- **Nuit au Village** : voleur (deux cartes de plus, `reserve`, phase `voleur` la première nuit), petite fille (`espionnage` dans la vue privée) et capitaine en réglage (phases `election` le premier matin et `succession` à sa mort, voix double, départage des égalités).
+- **Courtepointe** : variantes officielles Dynastie (trois manches, `cumul`) et Grand Duel (deux joueurs, 7 × 7, 48 dominos, `cote`).
+
+Ce qui reste différent du jeu d'origine, et pourquoi :
+
+- **Panique au Chalet** : le plan est le nôtre (neuf pièces égales) : reprendre celui du jeu reviendrait à copier son plateau. On avance d'autant de cases qu'on veut jusqu'au total des dés, sans obligation de l'épuiser.
+- **Magnats du Quartier** : pas d'enchères de bâtiments en cas de pénurie. La règle suppose que plusieurs joueurs réclament au même instant plus que la banque n'a ; ici chacun bâtit quand il veut, et le premier servi l'est.
+- **Rami des Fous** : nos programmes (36 contrats et 2 soleils) ne sont pas ceux du jeu : la liste des 63 cartes n'est publiée nulle part.
+- **Secoue-Lettres** : la grille 5 × 5 tire 25 dés parmi les 16 doublés : les dés français du grand jeu ne sont publiés nulle part.
+- **Sans Pitié** : la composition exacte des 168 cartes n'est pas donnée par l'éditeur ; la nôtre suit la seule liste publiée qui tombe juste.
+- **Le P'tit Bac** : jugement par l'arbitre puis contestation à la majorité de la tablée, et pluriels comptés comme doublons : règles voulues par Ariane.
+- **Nuancier** : pose simultanée et bords qui se touchent : règles voulues par Ariane.
+- **Le Trou d'cul** : règles de la tablée d'Ariane.
+- **Serpents et Échelles** : le 6 fait rejouer, selon la tradition du jeu au dé (la version à roue de Hasbro n'a pas de dé).
+- **Nuit au Village** : la petite fille ne risque pas d'être surprise par les loups (autour d'une table, c'est un jeu de regards) : son cellulaire lui montre les proies visées, jamais les loups. Le voleur reçoit toujours sa carte : elle ne reste jamais hors du jeu, et il doit prendre un loup si aucun autre n'est en jeu.
+- **Fil Rouge** : la validité d'un indice est jugée par le programme, pas par le guide adverse.
+- **Nuit au Village**, rôles des morts gardés secrets : le tir du chasseur et la perte des pouvoirs à la mort de l'ancien restent annoncés, donc ces deux rôles se devinent. La liste `attendus` envoyée aux cellulaires nomme aussi qui agit la nuit : rien ne s'affiche ni ne vibre, mais un joueur qui fouille les outils de son navigateur pourrait le lire.

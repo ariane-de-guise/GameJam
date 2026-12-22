@@ -2,9 +2,11 @@ import { melanger } from './cartes.ts';
 import {
     type Alea,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -191,6 +193,7 @@ export interface Enchere {
     meneur: string | null;
     actifs: string[];
     tourDe: string;
+    passes: number;
 }
 
 export type Retour = 'lancer' | 'fin';
@@ -203,7 +206,7 @@ export interface Offre {
     argent: number;
     sortiesDonnees: number;
     sortiesRecues: number;
-    reprise: Retour | 'achat';
+    reprise: Retour | 'achat' | 'dette';
 }
 
 export const REGLAGES: OptionJeu[] = [
@@ -226,6 +229,44 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 400, nom: '400' },
         ],
         defaut: SALAIRE,
+    },
+    {
+        id: 'duree',
+        nom: 'Durée de la partie',
+        choix: [
+            { valeur: 0, nom: 'Jusqu’à la ruine' },
+            { valeur: 10, nom: '10 tours de table' },
+            { valeur: 20, nom: '20 tours de table' },
+            { valeur: 30, nom: '30 tours de table' },
+        ],
+        defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: '1500 au départ, jusqu’à ce qu’il n’en reste qu’un.',
+        reglages: { capital: 1500, salaire: 200, duree: 0 },
+    },
+    {
+        id: 'soiree',
+        nom: 'Soirée',
+        description: '20 tours de table, puis la plus grosse fortune gagne.',
+        reglages: { capital: 1500, salaire: 200, duree: 20 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: '10 tours de table, 1000 au départ : ça saigne vite.',
+        reglages: { capital: 1000, salaire: 100, duree: 10 },
+    },
+    {
+        id: 'opulence',
+        nom: 'Opulence',
+        description: '2000 au départ et 400 de salaire : tout le monde bâtit.',
+        reglages: { capital: 2000, salaire: 400, duree: 30 },
     },
 ];
 
@@ -252,6 +293,7 @@ export interface EtatMagnats {
     faillis: string[];
     exemptes: number[];
     aVendre: number[];
+    passes: number;
     journal: Evenement[];
 }
 
@@ -573,15 +615,54 @@ function passerLaMain(etat: EtatMagnats): EtatMagnats {
         ...etat.ordre.slice(rang + 1),
         ...etat.ordre.slice(0, rang),
     ].find((joueur) => !etat.faillis.includes(joueur)) as string;
+    const passes = etat.passes + etat.ordre.length / enJeu(etat).length;
+    const limite = (etat.regles.duree as number) * etat.ordre.length - 1e-6;
     return {
         ...etat,
         tour: suivant,
-        phase: 'lancer',
+        phase: etat.regles.duree !== 0 && passes >= limite ? 'fini' : 'lancer',
         retour: 'fin',
         doubles: 0,
         dette: null,
         exemptes: [],
+        passes,
     };
+}
+
+export function liquidites(etat: EtatMagnats, joueur: string): number {
+    return Object.entries(etat.proprietaires)
+        .filter(([, proprietaire]) => proprietaire === joueur)
+        .reduce(
+            (somme, [cle]) => {
+                const indice = Number(cle);
+                const bien = caseDe(indice);
+                return (
+                    somme +
+                    (etat.hypotheques.includes(indice) ? 0 : bien.prix / 2) +
+                    (niveauDe(etat, indice) * bien.maison) / 2
+                );
+            },
+            argentDe(etat, joueur),
+        );
+}
+
+export function fortune(etat: EtatMagnats, joueur: string): number {
+    return Object.entries(etat.proprietaires)
+        .filter(([, proprietaire]) => proprietaire === joueur)
+        .reduce(
+            (somme, [cle]) => {
+                const indice = Number(cle);
+                const bien = caseDe(indice);
+                return (
+                    somme +
+                    (etat.hypotheques.includes(indice)
+                        ? bien.prix / 2
+                        : bien.prix) +
+                    niveauDe(etat, indice) * bien.maison
+                );
+            },
+            argentDe(etat, joueur),
+        );
 }
 
 function attribuer(
@@ -620,6 +701,7 @@ function ouvrirEnchere(
             meneur: null,
             actifs,
             tourDe: premier,
+            passes: 0,
         },
     };
 }
@@ -636,11 +718,10 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
     const joueur = enchere.tourDe;
     const type = lireChamp(coup, 'type');
     const montant = lireChamp(coup, 'montant');
-    const rang = enchere.actifs.indexOf(joueur);
-    const apres = [
-        ...enchere.actifs.slice(rang + 1),
-        ...enchere.actifs.slice(0, rang),
-    ];
+    const nombre = enchere.actifs.length;
+    const prochain = enchere.actifs[
+        (enchere.actifs.indexOf(joueur) + 1) % nombre
+    ] as string;
     if (type === 'miser') {
         if (
             !Number.isInteger(montant) ||
@@ -649,7 +730,7 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
         ) {
             return { erreur: 'mise_invalide' };
         }
-        if (apres.length === 0) {
+        if (nombre === 1) {
             return {
                 etat: apresEnchere(
                     attribuer(etat, joueur, enchere.case, montant as number),
@@ -663,7 +744,8 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
                     ...enchere,
                     mise: montant as number,
                     meneur: joueur,
-                    tourDe: apres[0] as string,
+                    tourDe: prochain,
+                    passes: 0,
                 },
             },
         };
@@ -671,22 +753,29 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
     if (type !== 'passer') {
         return { erreur: 'coup_invalide' };
     }
-    if (apres.length === 0) {
-        return { etat: apresEnchere(etat) };
+    const passes = enchere.passes + 1;
+    if (enchere.meneur === null) {
+        return passes >= nombre
+            ? { etat: apresEnchere(etat) }
+            : {
+                  etat: {
+                      ...etat,
+                      enchere: { ...enchere, passes, tourDe: prochain },
+                  },
+              };
     }
-    if (apres.length === 1 && apres[0] === enchere.meneur) {
-        return {
-            etat: apresEnchere(
-                attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
-            ),
-        };
-    }
-    return {
-        etat: {
-            ...etat,
-            enchere: { ...enchere, actifs: apres, tourDe: apres[0] as string },
-        },
-    };
+    return passes >= nombre - 1
+        ? {
+              etat: apresEnchere(
+                  attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
+              ),
+          }
+        : {
+              etat: {
+                  ...etat,
+                  enchere: { ...enchere, passes, tourDe: prochain },
+              },
+          };
 }
 
 type Gestion = 'construire' | 'vendre' | 'hypothequer' | 'lever';
@@ -1147,8 +1236,13 @@ function jouer(
         if (joueur !== dette.debiteur) {
             return { erreur: 'pas_ton_tour' };
         }
+        if (type === 'proposer') {
+            return proposer(etat, joueur, coup);
+        }
         if (type === 'faillite') {
-            return { etat: faillite(etat, alea) };
+            return liquidites(etat, joueur) >= dette.montant
+                ? { erreur: 'peut_payer' }
+                : { etat: faillite(etat, alea) };
         }
         if (type !== 'payer') {
             return { erreur: 'coup_invalide' };
@@ -1190,6 +1284,9 @@ function jouer(
         return { erreur: 'coup_invalide' };
     }
     if (type === 'caution') {
+        if (etat.prison[joueur] === 2) {
+            return { erreur: 'coup_invalide' };
+        }
         return argentDe(etat, joueur) < CAUTION
             ? { erreur: 'argent_insuffisant' }
             : { etat: crediter(liberer(etat), joueur, -CAUTION) };
@@ -1229,6 +1326,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
     joueursMin: 2,
     joueursMax: 6,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const partout = <Valeur>(valeur: Valeur) =>
             Object.fromEntries(joueurs.map((joueur) => [joueur, valeur]));
@@ -1259,6 +1357,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
             faillis: [],
             exemptes: [],
             aVendre: [],
+            passes: 0,
             journal: [],
         };
     },
@@ -1266,7 +1365,12 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
     attendus: (etat) => (etat.phase === 'fini' ? [] : [quiJoue(etat)]),
     classement: (etat) =>
         etat.phase === 'fini'
-            ? [...enJeu(etat), ...[...etat.faillis].reverse()]
+            ? [
+                  ...enJeu(etat).sort(
+                      (a, b) => fortune(etat, b) - fortune(etat, a),
+                  ),
+                  ...[...etat.faillis].reverse(),
+              ]
             : null,
     vuePublique: (etat) => ({
         phase: etat.phase,
@@ -1325,4 +1429,25 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
         }
         return { type: etat.phase === 'fin' ? 'finir' : 'lancer' };
     },
+    bilan: (etat) => ({
+        lignes: Object.fromEntries(
+            etat.ordre.map((joueur) => {
+                const ruine = etat.faillis.includes(joueur);
+                const total = ruine ? 0 : fortune(etat, joueur);
+                const biens = Object.values(etat.proprietaires).filter(
+                    (proprietaire) => proprietaire === joueur,
+                ).length;
+                return [
+                    joueur,
+                    {
+                        points: total,
+                        texte: `${String(total)} $`,
+                        detail: ruine
+                            ? 'en faillite'
+                            : `${String(argentDe(etat, joueur))} $ en poche · ${accorder(biens, 'bien')}`,
+                    },
+                ];
+            }),
+        ),
+    }),
 });

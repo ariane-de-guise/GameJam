@@ -326,15 +326,13 @@ function CaseDuPlateau({
 export function EcranMagnats({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
-    const biens = (id: string) =>
-        Object.values(vue.proprietaires).filter((autre) => autre === id).length;
     return (
         <div class="flex min-h-0 flex-1 items-start gap-5">
             <div
                 class="grid shrink-0"
                 style={{
-                    gridTemplateColumns: 'repeat(11, 3rem)',
-                    gridTemplateRows: 'repeat(11, 3rem)',
+                    gridTemplateColumns: 'repeat(11, 3.25rem)',
+                    gridTemplateRows: 'repeat(11, 3.25rem)',
                 }}
             >
                 {LIEUX.map((_, indice) => (
@@ -371,30 +369,82 @@ export function EcranMagnats({ salle }: PropsEcran) {
                     </ul>
                 </div>
             </div>
-            <ul class="flex min-w-0 flex-1 flex-col gap-2 text-lg">
-                {joueurs.map((joueur) => (
-                    <li
-                        key={joueur.id}
-                        class={`flex items-center gap-2 rounded-[0.6rem] px-3 py-1 ${joueur.id === vue.tour ? 'bg-[#1c2740]' : ''} ${vue.faillis.includes(joueur.id) ? 'line-through opacity-50' : ''} ${joueur.connecte ? '' : 'opacity-60'}`}
-                    >
-                        <Pastille couleur={couleurDe(joueurs, joueur.id)} />
-                        <span class="min-w-0 flex-1 truncate font-bold">
-                            {joueur.pseudo}
-                            {vue.prison.includes(joueur.id) && (
-                                <span class="font-normal text-ardoise">
-                                    {' '}
-                                    (en prison)
+            <ul class="flex min-h-0 min-w-0 flex-1 flex-col gap-[0.6rem]">
+                {joueurs.map((joueur) => {
+                    const failli = vue.faillis.includes(joueur.id);
+                    const possedes = LIEUX.map((lieuPossede, indice) => ({
+                        lieuPossede,
+                        indice,
+                    })).filter(
+                        ({ indice }) =>
+                            vue.proprietaires[String(indice)] === joueur.id,
+                    );
+                    return (
+                        <li
+                            key={joueur.id}
+                            class={`flex min-h-0 flex-col gap-[0.3rem] rounded-2xl border-2 bg-surface px-[0.9rem] py-[0.5rem] transition-colors duration-300 ${joueur.id === vue.tour ? 'border-lien' : 'border-brume'} ${failli ? 'opacity-40' : ''}`}
+                        >
+                            <div class="flex items-center gap-[0.6rem] text-2xl">
+                                <Pastille
+                                    couleur={couleurDe(joueurs, joueur.id)}
+                                />
+                                <span class="min-w-0 flex-1 truncate font-bold">
+                                    {joueur.pseudo}
+                                    {vue.prison.includes(joueur.id) && (
+                                        <span class="text-lg font-normal text-ardoise">
+                                            {' '}
+                                            (en prison)
+                                        </span>
+                                    )}
+                                    {failli && (
+                                        <span class="text-lg font-normal text-ardoise">
+                                            {' '}
+                                            (ruiné)
+                                        </span>
+                                    )}
                                 </span>
-                            )}
-                        </span>
-                        <span class="text-ardoise">
-                            {biens(joueur.id)} biens
-                        </span>
-                        <span class="font-bold tabular-nums">
-                            {vue.argent[joueur.id] ?? 0}
-                        </span>
-                    </li>
-                ))}
+                                <span class="font-titre font-extrabold tabular-nums">
+                                    {vue.argent[joueur.id] ?? 0} $
+                                </span>
+                            </div>
+                            <ul class="flex flex-wrap gap-[0.25rem] overflow-hidden">
+                                {possedes.length === 0 && !failli && (
+                                    <li class="text-base text-ardoise">
+                                        Aucun bien pour l’instant
+                                    </li>
+                                )}
+                                {possedes.map(({ lieuPossede, indice }) => {
+                                    const niveau =
+                                        vue.niveaux[String(indice)] ?? 0;
+                                    return (
+                                        <li
+                                            key={indice}
+                                            class={`flex items-center gap-[0.3rem] rounded-full border border-brume px-[0.45rem] text-sm ${vue.hypotheques.includes(indice) ? 'opacity-40' : ''}`}
+                                        >
+                                            <span
+                                                class="h-[0.6rem] w-[0.6rem] rounded-full"
+                                                style={{
+                                                    backgroundColor:
+                                                        COULEURS_GROUPES[
+                                                            lieuPossede.groupe
+                                                        ] ?? '#c8ccd4',
+                                                }}
+                                            />
+                                            {lieuPossede.court}
+                                            {niveau > 0 && (
+                                                <span class="text-[#6ee7c5]">
+                                                    {niveau === 5
+                                                        ? 'H'
+                                                        : '▪'.repeat(niveau)}
+                                                </span>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </li>
+                    );
+                })}
             </ul>
         </div>
     );
@@ -757,7 +807,10 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
         phase === 'dette' && vue.dette?.debiteur === id ? vue.dette : null;
     const enJeu = joueurs.filter((joueur) => !vue.faillis.includes(joueur.id));
     const peutProposer =
-        (phase === 'lancer' || phase === 'fin' || phase === 'achat') &&
+        (phase === 'lancer' ||
+            phase === 'fin' ||
+            phase === 'achat' ||
+            (phase === 'dette' && vue.dette?.debiteur === id)) &&
         enJeu.length > 1 &&
         enJeu.some((joueur) => joueur.id === id);
     const maisonsLibres =

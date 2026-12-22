@@ -5,9 +5,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -44,6 +46,53 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 120000, nom: '120 s' },
         ],
         defaut: DELAI_DESSIN_MS,
+    },
+    {
+        id: 'tours',
+        nom: 'Dessins par joueur',
+        choix: [
+            { valeur: 0, nom: 'Selon la tablée' },
+            { valeur: 1, nom: '1' },
+            { valeur: 2, nom: '2' },
+            { valeur: 3, nom: '3' },
+        ],
+        defaut: 0,
+    },
+    {
+        id: 'indices',
+        nom: 'Lettres dévoilées en cours de route',
+        choix: [
+            { valeur: 1, nom: 'Oui' },
+            { valeur: 0, nom: 'Non' },
+        ],
+        defaut: 1,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: '80 secondes par dessin, des lettres en indice.',
+        reglages: { duree: 80000, tours: 0, indices: 1 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Un dessin chacun, une minute, pas une de plus.',
+        reglages: { duree: 60000, tours: 1, indices: 1 },
+    },
+    {
+        id: 'artistes',
+        nom: 'Artistes',
+        description: 'Deux minutes par dessin et aucun indice.',
+        reglages: { duree: 120000, tours: 2, indices: 0 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Trois dessins chacun.',
+        reglages: { duree: 80000, tours: 3, indices: 1 },
     },
 ];
 
@@ -86,11 +135,14 @@ export function etapesDuDessin(mot: string): number[] {
         : ETAPES_SANS_INDICE;
 }
 
+function etapes(etat: EtatGribouillis): number[] {
+    return etat.regles.indices === 0
+        ? ETAPES_SANS_INDICE
+        : etapesDuDessin(etat.mot);
+}
+
 function partDuTemps(etat: EtatGribouillis, etape: number): number {
-    return (
-        (etat.regles.duree as number) *
-        (etapesDuDessin(etat.mot)[etape] as number)
-    );
+    return (etat.regles.duree as number) * (etapes(etat)[etape] as number);
 }
 
 function resteApresMs(etat: EtatGribouillis): number {
@@ -297,7 +349,7 @@ function jouer(
         }
         return {
             etat:
-                etat.devoilees.length < etapesDuDessin(etat.mot).length - 2
+                etat.devoilees.length < etapes(etat).length - 2
                     ? devoiler(etat, alea)
                     : conclure(etat),
         };
@@ -349,6 +401,7 @@ export const gribouillis = definirJeu<EtatGribouillis>({
     joueursMin: 3,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         proposer(
             {
@@ -356,7 +409,9 @@ export const gribouillis = definirJeu<EtatGribouillis>({
                 ordre: joueurs,
                 phase: 'choix',
                 tour: 0,
-                tours: joueurs.length * (joueurs.length > 4 ? 1 : 2),
+                tours:
+                    joueurs.length *
+                    (reglages.tours || (joueurs.length > 4 ? 1 : 2)),
                 dessinateur: '',
                 propositions: [],
                 dejaVus: [],
@@ -410,4 +465,5 @@ export const gribouillis = definirJeu<EtatGribouillis>({
         return etat.phase === 'dessin' ? { type: 'abandonner' } : null;
     },
     echeance,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

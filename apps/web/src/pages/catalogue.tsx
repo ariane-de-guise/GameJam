@@ -196,13 +196,18 @@ function Vignette({
     jeu,
     fiche,
     favori,
+    presents,
     surChoix,
 }: {
     jeu: JeuOffert;
     fiche: Fiche;
     favori: boolean;
+    presents: number;
     surChoix: () => void;
 }) {
+    const jouable =
+        presents === 0 ||
+        (presents >= jeu.joueursMin && presents <= jeu.joueursMax);
     return (
         <button
             type="button"
@@ -212,7 +217,7 @@ function Vignette({
                 effet('clic');
                 surChoix();
             }}
-            class={`relative aspect-video w-[14rem] shrink-0 overflow-hidden rounded-[0.9rem] border-[0.15rem] border-encre text-left transition-transform focus:scale-105 ${FONDS[fiche.categorie] ?? ''} ${ANNEAU}`}
+            class={`relative aspect-video w-[14rem] shrink-0 overflow-hidden rounded-[0.9rem] border-[0.15rem] border-encre text-left shadow-[0.25rem_0.25rem_0_var(--color-ombre)] transition-transform duration-150 hover:scale-105 focus:z-[1] focus:scale-110 ${FONDS[fiche.categorie] ?? ''} ${ANNEAU}`}
         >
             <img
                 src={`/jeux/${jeu.id}.jpg`}
@@ -223,8 +228,18 @@ function Vignette({
                     evenement.currentTarget.hidden = true;
                 }}
             />
-            <span class="absolute inset-x-0 bottom-0 bg-[#0b1220]/85 px-[0.7rem] py-[0.35rem] font-titre text-xl font-extrabold text-[#f4f1e8]">
+            <span
+                class={`absolute inset-x-0 bottom-0 bg-[#0b1220]/85 px-[0.7rem] py-[0.35rem] font-titre text-xl font-extrabold ${jouable ? 'text-[#f4f1e8]' : 'text-[#8396bd]'}`}
+            >
                 {jeu.nom}
+            </span>
+            <span
+                class={`absolute top-[0.4rem] left-[0.4rem] rounded-full px-[0.5rem] py-[0.05rem] text-xs font-bold ${jouable ? 'bg-[#0b1220]/85 text-[#f4f1e8]' : 'bg-[#ffd3a8] text-[#0b1220]'}`}
+            >
+                {jeu.joueursMin === jeu.joueursMax
+                    ? jeu.joueursMin
+                    : `${String(jeu.joueursMin)}–${String(jeu.joueursMax)}`}{' '}
+                joueurs
             </span>
             {favori && (
                 <span class="absolute top-[0.4rem] right-[0.4rem] rounded-full bg-[#0b1220]/85 px-[0.5rem] text-lg text-[#f2d94a]">
@@ -260,7 +275,7 @@ function BoutonTele({
                     surClic();
                 }
             }}
-            class={`rounded-[0.9rem] border-[0.15rem] border-encre px-[1.5rem] py-[0.7rem] text-left font-titre text-2xl font-extrabold ${principal ? 'bg-lien text-[#0b1220]' : 'bg-surface text-encre'} ${inactif ? 'opacity-50' : ''} ${ANNEAU}`}
+            class={`rounded-[0.9rem] border-[0.15rem] border-encre px-[1.5rem] py-[0.7rem] text-left font-titre text-2xl font-extrabold transition-transform duration-100 focus:scale-[1.02] active:scale-95 ${principal ? 'bg-lien text-[#0b1220]' : 'bg-surface text-encre'} ${inactif ? 'opacity-50' : ''} ${ANNEAU}`}
         >
             {children}
         </button>
@@ -288,9 +303,9 @@ export function Dialogue({
             data-portee
             role="dialog"
             aria-label={titre}
-            class="fixed inset-0 z-20 flex items-center justify-center bg-[#0b1220]/80"
+            class="anim-fondu fixed inset-0 z-20 flex items-center justify-center bg-[#0b1220]/80"
         >
-            <div class="flex w-[34rem] flex-col gap-[1.2rem] rounded-[1.2rem] border-[0.15rem] border-encre bg-ciel p-[2rem]">
+            <div class="anim-pop flex w-[34rem] flex-col gap-[1.2rem] rounded-[1.2rem] border-[0.15rem] border-encre bg-ciel p-[2rem] shadow-carte">
                 <p class="font-titre text-4xl font-extrabold">{titre}</p>
                 {children}
             </div>
@@ -299,6 +314,154 @@ export function Dialogue({
 }
 
 export { BoutonTele };
+
+type Reglages = Record<string, number>;
+
+function reglagesParDefaut(jeu: JeuOffert): Reglages {
+    return Object.fromEntries(
+        (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+    );
+}
+
+function reglagesGardes(jeu: JeuOffert): Reglages {
+    const defauts = reglagesParDefaut(jeu);
+    try {
+        const garde: unknown = JSON.parse(
+            window.localStorage.getItem(`reglages:${jeu.id}`) ?? '{}',
+        );
+        const lus = (
+            typeof garde === 'object' && garde !== null ? garde : {}
+        ) as Record<string, unknown>;
+        return Object.fromEntries(
+            (jeu.options ?? []).map((option) => {
+                const voulue = lus[option.id];
+                return [
+                    option.id,
+                    option.choix.some((choix) => choix.valeur === voulue)
+                        ? (voulue as number)
+                        : option.defaut,
+                ];
+            }),
+        );
+    } catch {
+        return defauts;
+    }
+}
+
+function garderReglages(jeu: JeuOffert, reglages: Reglages): void {
+    try {
+        window.localStorage.setItem(
+            `reglages:${jeu.id}`,
+            JSON.stringify(reglages),
+        );
+    } catch {
+        return;
+    }
+}
+
+function memes(a: Reglages, b: Reglages): boolean {
+    return Object.keys(a).every((cle) => a[cle] === (b[cle] ?? a[cle]));
+}
+
+function PanneauReglages({
+    jeu,
+    reglages,
+    surChangement,
+    surFermeture,
+}: {
+    jeu: JeuOffert;
+    reglages: Reglages;
+    surChangement: (reglages: Reglages) => void;
+    surFermeture: () => void;
+}) {
+    const options = jeu.options ?? [];
+    const defauts = reglagesParDefaut(jeu);
+    useEffect(() => {
+        viser(navigables()[0]);
+        return () => {
+            viser(
+                document.querySelector<HTMLElement>(
+                    '[data-bouton="reglages"]',
+                ) ?? undefined,
+            );
+        };
+    }, []);
+    return (
+        <div
+            data-portee
+            role="dialog"
+            aria-label={`Réglages de ${jeu.nom}`}
+            class="anim-fondu fixed inset-0 z-20 flex flex-col gap-[1.2rem] overflow-hidden bg-ciel p-[2.5rem]"
+        >
+            <div class="flex items-baseline justify-between gap-[2rem]">
+                <h2 class="font-titre text-5xl font-extrabold">
+                    Réglages · {jeu.nom}
+                </h2>
+                <p class="text-xl text-ardoise">OK pour changer une valeur</p>
+            </div>
+            <div
+                class={`grid min-h-0 flex-1 content-start gap-[0.7rem] ${options.length > 8 ? 'grid-cols-4' : 'grid-cols-3'}`}
+            >
+                {options.map((option, place) => {
+                    const valeur = reglages[option.id] ?? option.defaut;
+                    const rang = option.choix.findIndex(
+                        (choix) => choix.valeur === valeur,
+                    );
+                    const suivant =
+                        option.choix[(rang + 1) % option.choix.length];
+                    const change = valeur !== option.defaut;
+                    return (
+                        <button
+                            key={option.id}
+                            type="button"
+                            data-nav
+                            onClick={() => {
+                                effet('clic');
+                                surChangement({
+                                    ...reglages,
+                                    [option.id]:
+                                        suivant?.valeur ?? option.defaut,
+                                });
+                            }}
+                            class={`anim-entree flex flex-col gap-[0.2rem] rounded-[0.9rem] border-[0.15rem] border-encre px-[1.1rem] py-[0.7rem] text-left transition-transform focus:scale-[1.03] ${change ? 'bg-lavande' : 'bg-surface'} ${ANNEAU}`}
+                            style={{
+                                animationDelay: `${String(place * 0.03)}s`,
+                            }}
+                        >
+                            <span class="text-lg text-ardoise">
+                                {option.nom}
+                            </span>
+                            <span class="font-titre text-2xl font-extrabold">
+                                {option.choix[rang]?.nom}
+                            </span>
+                            <span class="flex gap-[0.3rem]" aria-hidden="true">
+                                {option.choix.map((choix) => (
+                                    <span
+                                        key={choix.valeur}
+                                        class={`h-[0.35rem] flex-1 rounded-full ${choix.valeur === valeur ? 'bg-lien' : 'bg-brume/40'}`}
+                                    />
+                                ))}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            <div class="grid shrink-0 grid-cols-2 gap-[0.8rem]">
+                <BoutonTele principal surClic={surFermeture}>
+                    Terminé
+                </BoutonTele>
+                <BoutonTele
+                    inactif={memes(defauts, reglages)}
+                    surClic={() => {
+                        surChangement(defauts);
+                    }}
+                >
+                    Revenir aux règles d’origine
+                </BoutonTele>
+            </div>
+        </div>
+    );
+}
 
 function Detail({
     jeu,
@@ -311,6 +474,8 @@ function Detail({
     surRegles,
     surVideo,
     surFermeture,
+    panneau,
+    surPanneau,
 }: {
     jeu: JeuOffert;
     fiche: Fiche;
@@ -322,16 +487,42 @@ function Detail({
     surRegles: () => void;
     surVideo: () => void;
     surFermeture: () => void;
+    panneau: boolean;
+    surPanneau: (ouvert: boolean) => void;
 }) {
     const [sansVideo, setSansVideo] = useState(false);
-    const [reglages, setReglages] = useState<Record<string, number>>({});
+    const [reglages, setReglages] = useState<Reglages>(() =>
+        reglagesGardes(jeu),
+    );
     const options = jeu.options ?? [];
+    const prereglages = jeu.prereglages ?? [];
     const possible = presents >= jeu.joueursMin && presents <= jeu.joueursMax;
     const joueurs =
         jeu.joueursMin === jeu.joueursMax
             ? `${String(jeu.joueursMin)} joueurs`
             : `${String(jeu.joueursMin)} à ${String(jeu.joueursMax)} joueurs`;
     const categorie = CATEGORIES.find(({ id }) => id === fiche.categorie)?.nom;
+    const actif = prereglages.find((prereglage) =>
+        memes(reglages, prereglage.reglages),
+    );
+    const changes = options.filter(
+        (option) => (reglages[option.id] ?? option.defaut) !== option.defaut,
+    );
+    const resume =
+        actif?.description ??
+        changes
+            .map((option) => {
+                const choix = option.choix.find(
+                    (autre) => autre.valeur === reglages[option.id],
+                );
+                return `${option.nom} : ${choix?.nom ?? ''}`;
+            })
+            .join(' · ');
+
+    const changer = (nouveaux: Reglages) => {
+        setReglages(nouveaux);
+        garderReglages(jeu, nouveaux);
+    };
 
     useEffect(() => {
         viser(
@@ -345,11 +536,11 @@ function Detail({
             data-portee
             role="dialog"
             aria-label={jeu.nom}
-            class="fixed inset-0 z-10 flex gap-[2.5rem] overflow-hidden bg-ciel p-[2rem]"
+            class="anim-fondu fixed inset-0 z-10 flex gap-[2.5rem] overflow-hidden bg-ciel p-[2rem]"
         >
-            <div class="-m-[0.6rem] flex min-h-0 w-[43.2rem] shrink-0 flex-col gap-[1.2rem] overflow-hidden p-[0.6rem]">
+            <div class="-m-[0.6rem] flex min-h-0 w-[40rem] shrink-0 flex-col gap-[1.2rem] overflow-hidden p-[0.6rem]">
                 <div
-                    class={`relative aspect-video overflow-hidden rounded-[1.2rem] border-[0.15rem] border-encre ${FONDS[fiche.categorie] ?? ''}`}
+                    class={`relative aspect-video overflow-hidden rounded-[1.2rem] border-[0.15rem] border-encre shadow-carte ${FONDS[fiche.categorie] ?? ''}`}
                 >
                     <img
                         src={`/jeux/${jeu.id}.jpg`}
@@ -373,67 +564,40 @@ function Detail({
                         />
                     )}
                 </div>
-                {options.length > 0 ? (
-                    <div class="flex flex-col gap-[0.5rem]">
-                        <p class="text-lg text-ardoise">
-                            Réglages de la partie (OK pour changer)
-                        </p>
-                        <div class="grid grid-cols-2 gap-[0.5rem]">
-                            {options.map((option) => {
-                                const valeur =
-                                    reglages[option.id] ?? option.defaut;
-                                const rang = option.choix.findIndex(
-                                    (choix) => choix.valeur === valeur,
-                                );
-                                const suivant =
-                                    option.choix[
-                                        (rang + 1) % option.choix.length
-                                    ];
-                                return (
-                                    <button
-                                        key={option.id}
-                                        type="button"
-                                        data-nav
-                                        onClick={() => {
-                                            setReglages({
-                                                ...reglages,
-                                                [option.id]:
-                                                    suivant?.valeur ??
-                                                    option.defaut,
-                                            });
-                                        }}
-                                        class={`flex flex-col rounded-[0.7rem] border-[0.12rem] border-encre bg-surface px-[0.9rem] py-[0.35rem] text-left ${ANNEAU}`}
-                                    >
-                                        <span class="text-base text-ardoise">
-                                            {option.nom}
-                                        </span>
-                                        <span class="font-titre text-xl font-extrabold">
-                                            {option.choix[rang]?.nom}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                ) : (
-                    <ol class="flex flex-col gap-[0.5rem] text-xl">
-                        {fiche.etapes.map((etape, rang) => (
-                            <li key={rang} class="flex gap-[0.8rem]">
-                                <span class="font-titre font-extrabold text-lien">
-                                    {rang + 1}
-                                </span>
-                                <span>{etape}</span>
-                            </li>
-                        ))}
-                    </ol>
-                )}
+                <ol class="flex flex-col gap-[0.5rem] text-xl">
+                    {fiche.etapes.map((etape, rang) => (
+                        <li
+                            key={rang}
+                            class="anim-entree flex gap-[0.8rem]"
+                            style={{
+                                animationDelay: `${String(0.1 + rang * 0.07)}s`,
+                            }}
+                        >
+                            <span class="flex h-[1.8rem] w-[1.8rem] shrink-0 items-center justify-center rounded-full bg-lien font-titre text-lg font-extrabold text-[#0b1220]">
+                                {rang + 1}
+                            </span>
+                            <span>{etape}</span>
+                        </li>
+                    ))}
+                </ol>
             </div>
             <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[0.8rem]">
-                <div class="flex min-h-0 flex-1 flex-col gap-[0.8rem] overflow-hidden">
-                    <p class="text-xl text-ardoise">
-                        {categorie} · {joueurs} · environ {fiche.duree} min
+                <div class="flex min-h-0 flex-1 flex-col gap-[0.6rem] overflow-hidden">
+                    <p class="flex flex-wrap gap-[0.5rem] text-lg font-semibold">
+                        {[
+                            categorie,
+                            joueurs,
+                            `≈ ${String(fiche.duree)} min`,
+                        ].map((texte) => (
+                            <span
+                                key={texte}
+                                class="rounded-full border-[0.12rem] border-brume px-[0.8rem] py-[0.1rem] text-ardoise"
+                            >
+                                {texte}
+                            </span>
+                        ))}
                     </p>
-                    <h2 class="font-titre text-5xl font-extrabold">
+                    <h2 class="font-titre text-6xl font-extrabold">
                         {jeu.nom}
                     </h2>
                     <p class="font-main text-3xl text-lien">{fiche.accroche}</p>
@@ -443,6 +607,42 @@ function Detail({
                     </p>
                 </div>
                 <div class="flex shrink-0 flex-col gap-[0.6rem]">
+                    {prereglages.length > 0 && (
+                        <div class="flex flex-col gap-[0.3rem]">
+                            <div
+                                class="flex flex-wrap items-center gap-[0.5rem]"
+                                aria-label="Formules de jeu"
+                            >
+                                {prereglages.map((prereglage) => (
+                                    <button
+                                        key={prereglage.id}
+                                        type="button"
+                                        data-nav
+                                        data-formule={prereglage.id}
+                                        aria-pressed={actif === prereglage}
+                                        onClick={() => {
+                                            effet('clic');
+                                            changer({
+                                                ...reglagesParDefaut(jeu),
+                                                ...prereglage.reglages,
+                                            });
+                                        }}
+                                        class={`rounded-full border-[0.15rem] border-encre px-[1.1rem] py-[0.3rem] font-titre text-xl font-extrabold transition-transform focus:scale-105 ${actif === prereglage ? 'bg-menthe text-encre' : 'bg-surface text-encre'} ${ANNEAU}`}
+                                    >
+                                        {prereglage.nom}
+                                    </button>
+                                ))}
+                                {!actif && (
+                                    <span class="rounded-full border-[0.15rem] border-encre bg-lavande px-[1.1rem] py-[0.3rem] font-titre text-xl font-extrabold">
+                                        Sur mesure
+                                    </span>
+                                )}
+                            </div>
+                            <p class="min-h-[1.6rem] truncate text-lg text-ardoise">
+                                {resume}
+                            </p>
+                        </div>
+                    )}
                     <p class="min-h-[1.8rem] text-xl text-ardoise">
                         {erreur ||
                             (possible
@@ -460,21 +660,42 @@ function Detail({
                         ▶ Jouer
                     </BoutonTele>
                     <div class="grid grid-cols-2 gap-[0.6rem]">
-                        <BoutonTele nom="regles" surClic={surRegles}>
-                            Lire les règles
+                        <BoutonTele
+                            nom="reglages"
+                            inactif={options.length === 0}
+                            surClic={() => {
+                                surPanneau(true);
+                            }}
+                        >
+                            ⚙ Réglages
+                            {changes.length > 0 &&
+                                ` (${String(changes.length)})`}
                         </BoutonTele>
-                        <BoutonTele nom="video" surClic={surVideo}>
-                            Vidéo des règles
-                        </BoutonTele>
-                    </div>
-                    <div class="grid grid-cols-2 gap-[0.6rem]">
                         <BoutonTele surClic={surFavori}>
                             {favori ? '★ Favori' : '☆ Mettre en favori'}
+                        </BoutonTele>
+                    </div>
+                    <div class="grid grid-cols-3 gap-[0.6rem]">
+                        <BoutonTele nom="regles" surClic={surRegles}>
+                            Règles
+                        </BoutonTele>
+                        <BoutonTele nom="video" surClic={surVideo}>
+                            Vidéo
                         </BoutonTele>
                         <BoutonTele surClic={surFermeture}>← Retour</BoutonTele>
                     </div>
                 </div>
             </div>
+            {panneau && (
+                <PanneauReglages
+                    jeu={jeu}
+                    reglages={reglages}
+                    surChangement={changer}
+                    surFermeture={() => {
+                        surPanneau(false);
+                    }}
+                />
+            )}
         </div>
     );
 }
@@ -543,7 +764,7 @@ export function Catalogue({
                 {rangees.map((rangee) => (
                     <section
                         key={rangee.id}
-                        class="flex flex-col gap-[0.5rem]"
+                        class="anim-entree flex flex-col gap-[0.5rem]"
                         aria-label={rangee.nom}
                     >
                         <h2 class="px-[2.5rem] font-titre text-2xl font-extrabold">
@@ -556,6 +777,7 @@ export function Catalogue({
                                     jeu={jeu}
                                     fiche={FICHES[jeu.id] as Fiche}
                                     favori={favoris.includes(jeu.id)}
+                                    presents={presents}
                                     surChoix={() => {
                                         dernier.current = jeu.id;
                                         surOuverture(jeu.id);
@@ -588,6 +810,10 @@ export function Catalogue({
                     }}
                     surFermeture={() => {
                         surOuverture(null);
+                    }}
+                    panneau={regles === 'reglages'}
+                    surPanneau={(ouvert) => {
+                        surRegles(ouvert ? 'reglages' : null);
                     }}
                 />
             )}

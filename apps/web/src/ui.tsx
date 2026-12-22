@@ -16,7 +16,7 @@ export function Titre({ children }: { children: ComponentChildren }) {
 
 export function Carte({ children }: { children: ComponentChildren }) {
     return (
-        <div class="flex flex-col gap-4 rounded-2xl border-2 border-encre bg-surface p-6 shadow-petite">
+        <div class="anim-fondu flex flex-col gap-4 rounded-2xl border-2 border-encre bg-surface p-6 shadow-petite">
             {children}
         </div>
     );
@@ -70,7 +70,7 @@ export function Bouton(props: {
             type={props.type ?? 'button'}
             disabled={props.desactive}
             onClick={props.surClic}
-            class={`${couleurs} min-h-11 rounded-xl border-2 border-encre px-4 py-2 font-semibold shadow-autocollant transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-encre disabled:opacity-60`}
+            class={`${couleurs} min-h-11 rounded-xl border-2 border-encre px-4 py-2 font-semibold shadow-autocollant transition-[transform,box-shadow,background-color] duration-100 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-encre disabled:opacity-60 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-autocollant`}
         >
             {props.children}
         </button>

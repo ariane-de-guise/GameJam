@@ -288,7 +288,7 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
         <img
             src={`/geo/${String(vue.photo)}.jpg`}
             alt="Le lieu à situer"
-            class="h-40 w-full rounded-xl object-cover"
+            class="h-[min(10rem,calc(100dvh-28rem))] w-full rounded-xl object-cover"
         />
     );
     const explore = vue.rue !== null && !surCarte;

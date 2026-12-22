@@ -26,6 +26,7 @@ function etatDe(surcharge: Partial<EtatSonge> = {}): EtatSonge {
             d: [30, 31, 32, 33, 34, 35],
         },
         pioche: [40, 41, 42, 43, 44, 45, 46, 47],
+        defausse: [],
         recit: '',
         image: null,
         choix: {},
@@ -224,7 +225,7 @@ describe('vote et points', () => {
         });
     });
 
-    it('plafonne à trois points les voix reçues, et compte au temps écoulé', () => {
+    it('compte un point par voix reçue, sans plafond, et compte au temps écoulé', () => {
         const six = enVote({
             ordre: ['a', 'b', 'c', 'd', 'e', 'f'],
             choix: { b: 11, c: 21, d: 31, e: 41, f: 51 },
@@ -233,7 +234,7 @@ describe('vote et points', () => {
         });
         expect(
             voterTous(six, { b: 21, c: 11, d: 11, e: 11, f: 11 }).gains,
-        ).toEqual({ a: 0, b: 5, c: 3, d: 2, e: 2, f: 2 });
+        ).toEqual({ a: 0, b: 6, c: 3, d: 2, e: 2, f: 2 });
         const partiel = suite(suite(enVote(), 'b', voter(3)), ARBITRE, TEMPS);
         expect(partiel.phase).toBe('bilan');
         expect(partiel.gains).toEqual({ a: 3, b: 3, c: 0, d: 0 });
@@ -283,7 +284,7 @@ describe('suite et fin', () => {
         ).toBe('a');
     });
 
-    it('s’arrête à trente points ou quand la pioche ne suffit plus', () => {
+    it('s’arrête à trente points, et remélange la défausse quand la pioche est vide', () => {
         const gagne = suite(
             bilan({ points: { a: 12, b: POINTS_SONGE, c: 20, d: 3 } }),
             'a',
@@ -295,10 +296,18 @@ describe('suite et fin', () => {
         expect(jeu.echeance?.(gagne)).toBeNull();
         expect(refus(gagne, 'a', { type: 'suite' })).toBe('partie_terminee');
         expect(jeu.vuePublique(gagne)).toMatchObject({ image: 3 });
+        const avant = bilan({ pioche: [40, 41, 42], defausse: [60, 61, 62] });
+        const apres = suite(avant, 'a', { type: 'suite' });
+        expect(apres.phase).toBe('recit');
+        expect(apres.defausse).toEqual([]);
+        const jouees = [...avant.defausse, ...avant.table];
         expect(
-            suite(bilan({ pioche: [40, 41, 42] }), 'a', { type: 'suite' })
-                .phase,
-        ).toBe('fini');
+            [...apres.pioche, ...Object.values(apres.mains).flat()].filter(
+                (image) => jouees.includes(image),
+            ),
+        ).toHaveLength(jouees.length);
+        const large = suite(bilan({ defausse: [60] }), 'a', { type: 'suite' });
+        expect(large.defausse).toEqual([60, ...bilan().table]);
     });
 });
 

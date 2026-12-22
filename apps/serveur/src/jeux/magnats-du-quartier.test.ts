@@ -12,6 +12,8 @@ import {
     interets,
     loyer,
     magnatsDuQuartier as jeu,
+    fortune,
+    liquidites,
 } from './magnats-du-quartier.ts';
 
 function des(...faces: number[]): Alea {
@@ -53,6 +55,7 @@ function etatDe(surcharge: Partial<EtatMagnats> = {}): EtatMagnats {
         faillis: [],
         exemptes: [],
         aVendre: [],
+        passes: 0,
         journal: [],
         ...surcharge,
     };
@@ -329,6 +332,7 @@ describe("l'achat et les enchères", () => {
             meneur: null,
             actifs: ['a', 'b', 'c'],
             tourDe: 'a',
+            passes: 0,
         });
         expect(jeu.attendus(enchere())).toEqual(['a']);
         const deB = suite(
@@ -351,7 +355,11 @@ describe("l'achat et les enchères", () => {
             tourDe: 'b',
         });
         etat = suite(etat, 'b', { type: 'passer' });
-        expect(etat.enchere).toMatchObject({ actifs: ['c', 'a'], tourDe: 'c' });
+        expect(etat.enchere).toMatchObject({
+            actifs: ['a', 'b', 'c'],
+            tourDe: 'c',
+            passes: 1,
+        });
         etat = suite(etat, 'c', { type: 'passer' });
         expect(etat.proprietaires).toEqual({ 3: 'a' });
         expect(etat.argent.a).toBe(1490);
@@ -362,19 +370,48 @@ describe("l'achat et les enchères", () => {
     it('laisse le terrain à la banque si personne ne mise', () => {
         let etat = suite(enchere(), 'a', { type: 'passer' });
         etat = suite(etat, 'b', { type: 'passer' });
-        expect(etat.enchere).toMatchObject({ actifs: ['c'], tourDe: 'c' });
+        expect(etat.enchere).toMatchObject({ tourDe: 'c', passes: 2 });
         etat = suite(etat, 'c', { type: 'passer' });
         expect(etat.proprietaires).toEqual({});
         expect(etat.phase).toBe('fin');
         expect(etat.enchere).toBeNull();
     });
 
-    it('adjuge tout de suite au dernier joueur resté seul', () => {
+    it('laisse renchérir celui qui avait passé, comme à la criée', () => {
         let etat = suite(enchere(), 'a', { type: 'passer' });
+        etat = suite(etat, 'b', { type: 'miser', montant: 10 });
+        etat = suite(etat, 'c', { type: 'passer' });
+        etat = suite(etat, 'a', { type: 'miser', montant: 20 });
+        expect(etat.enchere).toMatchObject({
+            meneur: 'a',
+            tourDe: 'b',
+            passes: 0,
+        });
         etat = suite(etat, 'b', { type: 'passer' });
-        etat = suite(etat, 'c', { type: 'miser', montant: 1 });
-        expect(etat.proprietaires).toEqual({ 3: 'c' });
-        expect(etat.argent.c).toBe(1499);
+        expect(etat.enchere).not.toBeNull();
+        etat = suite(etat, 'c', { type: 'passer' });
+        expect(etat.proprietaires).toEqual({ 3: 'a' });
+        expect(etat.argent.a).toBe(1480);
+    });
+
+    it('adjuge tout de suite quand il ne reste qu’un enchérisseur possible', () => {
+        const seul = suite(
+            {
+                ...enchere(),
+                enchere: {
+                    case: 3,
+                    mise: 0,
+                    meneur: null,
+                    actifs: ['c'],
+                    tourDe: 'c',
+                    passes: 0,
+                },
+            },
+            'c',
+            { type: 'miser', montant: 1 },
+        );
+        expect(seul.proprietaires).toEqual({ 3: 'c' });
+        expect(seul.argent.c).toBe(1499);
     });
 
     it('refuse les mises trop basses, trop hautes ou mal écrites', () => {
@@ -863,6 +900,7 @@ describe('les constructions et les hypothèques', () => {
                 meneur: null,
                 actifs: ['b', 'a'],
                 tourDe: 'b',
+                passes: 0,
             },
         });
         expect(
@@ -890,6 +928,7 @@ describe('les constructions et les hypothèques', () => {
                 meneur: 'a',
                 actifs: ['b', 'a'],
                 tourDe: 'b',
+                passes: 0,
             },
         });
         expect(refus(meneur, 'a', { type: 'construire', case: 6 })).toBe(
@@ -932,6 +971,10 @@ describe('les constructions et les hypothèques', () => {
 });
 
 describe('les dettes et la faillite', () => {
+    const insolvable = (etat: EtatMagnats): EtatMagnats => ({
+        ...etat,
+        dette: etat.dette && { ...etat.dette, montant: 100_000 },
+    });
     const endette = (surcharge: Partial<EtatMagnats> = {}) =>
         lance(
             etatDe({
@@ -994,16 +1037,18 @@ describe('les dettes et la faillite', () => {
 
     it('remet tout au créancier en cas de faillite', () => {
         const etat = suite(
-            endette({
-                proprietaires: { 3: 'b', 6: 'a', 8: 'a', 9: 'a', 39: 'a' },
-                niveaux: { 6: 1 },
-                hypotheques: [39],
-                sorties: { a: ['chance'], b: [], c: [] },
-                paquets: {
-                    chance: RANGS.filter((rang) => rang !== 7),
-                    caisse: RANGS,
-                },
-            }),
+            insolvable(
+                endette({
+                    proprietaires: { 3: 'b', 6: 'a', 8: 'a', 9: 'a', 39: 'a' },
+                    niveaux: { 6: 1 },
+                    hypotheques: [39],
+                    sorties: { a: ['chance'], b: [], c: [] },
+                    paquets: {
+                        chance: RANGS.filter((rang) => rang !== 7),
+                        caisse: RANGS,
+                    },
+                }),
+            ),
             'a',
             { type: 'faillite' },
         );
@@ -1028,17 +1073,19 @@ describe('les dettes et la faillite', () => {
 
     const ruine = (biens: Record<number, string>) =>
         suite(
-            lance(
-                etatDe({
-                    argent: { a: 2, b: 1500, c: 1500 },
-                    positions: { a: 1, b: 0, c: 0 },
-                    proprietaires: { ...biens, 37: 'b' },
-                    hypotheques: [39, 37],
-                    exemptes: [39, 37],
-                    sorties: { a: ['chance', 'caisse'], b: [], c: [] },
-                }),
-                1,
-                2,
+            insolvable(
+                lance(
+                    etatDe({
+                        argent: { a: 2, b: 1500, c: 1500 },
+                        positions: { a: 1, b: 0, c: 0 },
+                        proprietaires: { ...biens, 37: 'b' },
+                        hypotheques: [39, 37],
+                        exemptes: [39, 37],
+                        sorties: { a: ['chance', 'caisse'], b: [], c: [] },
+                    }),
+                    1,
+                    2,
+                ),
             ),
             'a',
             { type: 'faillite' },
@@ -1061,6 +1108,7 @@ describe('les dettes et la faillite', () => {
             meneur: null,
             actifs: ['b', 'c'],
             tourDe: 'b',
+            passes: 0,
         });
         expect(etat.aVendre).toEqual([39]);
         expect(jeu.vuePublique(etat)).toMatchObject({ aVendre: [39] });
@@ -1098,7 +1146,7 @@ describe('les dettes et la faillite', () => {
     });
 
     it('termine la partie quand il ne reste qu’un joueur', () => {
-        const etat = suite(endette({ faillis: ['c'] }), 'a', {
+        const etat = suite(insolvable(endette({ faillis: ['c'] })), 'a', {
             type: 'faillite',
         });
         expect(etat.phase).toBe('fini');
@@ -1215,7 +1263,7 @@ describe('les échanges', () => {
         expect(suite(pendant, 'c', { type: 'accepter' }).phase).toBe('achat');
     });
 
-    it('ne laisse proposer ni un failli, ni pendant une enchère ou une dette', () => {
+    it('ne laisse proposer ni un failli, ni pendant une enchère, ni un autre que le débiteur pendant une dette', () => {
         const deC = { ...offre, a: 'a', donne: [6], recoit: [1], argent: 0 };
         expect(refus(depart({ faillis: ['c'] }), 'c', deC)).toBe(
             'pas_ton_tour',
@@ -1229,6 +1277,7 @@ describe('les échanges', () => {
                 meneur: null,
                 actifs: ['a', 'b', 'c'],
                 tourDe: 'a',
+                passes: 0,
             },
         });
         expect(refus(enchere, 'c', deC)).toBe('pas_ton_tour');
@@ -1245,9 +1294,40 @@ describe('les échanges', () => {
             },
         });
         expect(refus(dette, 'c', deC)).toBe('pas_ton_tour');
-        expect(refus(dette, 'a', { ...offre, argent: 0 })).toBe(
-            'coup_invalide',
-        );
+        const offert = suite(dette, 'a', { ...offre, argent: 0 });
+        expect(offert).toMatchObject({
+            phase: 'echange',
+            offre: { de: 'a', a: 'b', reprise: 'dette' },
+        });
+        expect(suite(offert, 'b', { type: 'refuser' }).phase).toBe('dette');
+    });
+
+    it('refuse la faillite à qui peut encore payer en liquidant', () => {
+        const dette = depart({
+            phase: 'dette',
+            argent: { a: 0, b: 1500, c: 1500 },
+            proprietaires: { 1: 'a', 3: 'a', 6: 'a' },
+            niveaux: { 1: 1, 3: 1 },
+            hypotheques: [6],
+            dette: {
+                debiteur: 'a',
+                montant: 110,
+                beneficiaires: ['b'],
+                puis: false,
+            },
+        });
+        expect(liquidites(dette, 'a')).toBe(30 + 30 + 25 + 25);
+        expect(refus(dette, 'a', { type: 'faillite' })).toBe('peut_payer');
+        expect(
+            refus(
+                {
+                    ...dette,
+                    dette: dette.dette && { ...dette.dette, montant: 111 },
+                },
+                'a',
+                { type: 'faillite' },
+            ),
+        ).toBe('accepté');
     });
 
     it('échange des laissez-passer dans les deux sens', () => {
@@ -1419,5 +1499,83 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('partie à durée limitée', () => {
+    const DIX = { ...lireReglages(jeu.options, null), duree: 10 };
+
+    it('s’arrête après le nombre de tours de table choisi', () => {
+        const avant = etatDe({ regles: DIX, phase: 'fin', passes: 28 });
+        const encore = suite(avant, 'a', { type: 'finir' });
+        expect(encore).toMatchObject({
+            phase: 'lancer',
+            tour: 'b',
+            passes: 29,
+        });
+        const fin = suite({ ...encore, phase: 'fin' }, 'b', { type: 'finir' });
+        expect(fin).toMatchObject({ phase: 'fini', passes: 30 });
+        expect(jeu.attendus(fin)).toEqual([]);
+        expect(
+            suite(etatDe({ phase: 'fin', passes: 500 }), 'a', { type: 'finir' })
+                .phase,
+        ).toBe('lancer');
+    });
+
+    it('compte les tours de table des joueurs encore en jeu', () => {
+        const avant = etatDe({
+            regles: DIX,
+            phase: 'fin',
+            passes: 27,
+            faillis: ['c'],
+        });
+        const encore = suite(avant, 'a', { type: 'finir' });
+        expect(encore).toMatchObject({ phase: 'lancer', tour: 'b' });
+        expect(encore.passes).toBeCloseTo(28.5);
+        const fin = suite({ ...encore, phase: 'fin' }, 'b', { type: 'finir' });
+        expect(fin.phase).toBe('fini');
+    });
+
+    it('classe alors les joueurs par fortune', () => {
+        const fin = etatDe({
+            regles: DIX,
+            phase: 'fini',
+            argent: { a: 100, b: 900, c: 0 },
+            proprietaires: { 1: 'a', 3: 'a', 6: 'a', 5: 'b' },
+            niveaux: { 1: 2 },
+            hypotheques: [6],
+            faillis: ['c'],
+        });
+        expect(fortune(fin, 'a')).toBe(100 + 60 + 60 + 50 + 2 * 50);
+        expect(fortune(fin, 'b')).toBe(1100);
+        expect(jeu.classement(fin)).toEqual(['b', 'a', 'c']);
+        expect(jeu.bilan(fin)).toEqual({
+            lignes: {
+                a: {
+                    points: 370,
+                    texte: '370 $',
+                    detail: '100 $ en poche · 3 biens',
+                },
+                b: {
+                    points: 1100,
+                    texte: '1100 $',
+                    detail: '900 $ en poche · 1 bien',
+                },
+                c: { points: 0, texte: '0 $', detail: 'en faillite' },
+            },
+        });
+    });
+});
+
+describe('troisième tour en prison', () => {
+    it('ne laisse plus payer la caution avant de lancer', () => {
+        const etat = etatDe({
+            prison: { a: 2 },
+            positions: { a: 10, b: 0, c: 0 },
+        });
+        expect(refus(etat, 'a', { type: 'caution' })).toBe('coup_invalide');
+        expect(
+            refus({ ...etat, prison: { a: 1 } }, 'a', { type: 'caution' }),
+        ).toBe('accepté');
     });
 });

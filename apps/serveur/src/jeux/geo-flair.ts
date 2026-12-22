@@ -3,9 +3,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -14,7 +16,7 @@ import { RUES, type Rue } from './rues.ts';
 
 export const MANCHES_GEO = 5;
 export const POINTS_MAX = 5000;
-export const DEMI_PORTEE_KM = 2000;
+export const DEMI_PORTEE_KM = 1492;
 export const RAYON_TERRE_KM = 6371;
 export const DELAI_DEVINE_GEO_MS = 60_000;
 export const DELAI_DEVINE_RUES_MS = 120_000;
@@ -48,6 +50,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 200, nom: 'Long' },
         ],
         defaut: 100,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Cinq lieux à trouver.',
+        reglages: { manches: 5, rythme: 100 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Trois lieux, deux fois moins de temps.',
+        reglages: { manches: 3, rythme: 50 },
+    },
+    {
+        id: 'tour-du-monde',
+        nom: 'Tour du monde',
+        description: 'Dix lieux et le temps de bien chercher.',
+        reglages: { manches: 10, rythme: 200 },
     },
 ];
 
@@ -206,6 +229,7 @@ const definir = (mode: ModeGeo) =>
         joueursMin: 1,
         joueursMax: 8,
         options: REGLAGES,
+        prereglages: PREREGLAGES,
         creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
             nouvelleManche(
                 {
@@ -270,6 +294,7 @@ const definir = (mode: ModeGeo) =>
             reponse: etat.reponses[joueur] ?? null,
         }),
         echeance,
+        bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
     });
 
 export const geoFlair = definir('photos');

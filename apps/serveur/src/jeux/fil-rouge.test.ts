@@ -163,7 +163,7 @@ describe('indice', () => {
         expect(suite(dejaVu, 'a', indice(MOTS[3])).phase).toBe('devine');
     });
 
-    it('laisse le guide passer, ou le temps passer pour lui', () => {
+    it('oblige le guide à donner un indice, sauf quand le temps passe pour lui', () => {
         const depart = etatDe();
         expect(jeu.echeance?.(depart)).toEqual({
             cle: 'indice-1',
@@ -171,11 +171,10 @@ describe('indice', () => {
             joueur: ARBITRE,
             coup: { type: 'temps' },
         });
-        const passe = suite(depart, 'a', { type: 'passer' });
+        expect(refus(depart, 'a', { type: 'passer' })).toBe('coup_invalide');
+        const passe = suite(depart, ARBITRE, { type: 'temps' });
         expect(passe).toMatchObject({ phase: 'indice', tour: 1, manche: 2 });
-        expect(passe.dernier).toEqual({ joueur: 'a', action: 'passe' });
         expect(jeu.attendus(passe)).toEqual(['b']);
-        expect(suite(depart, ARBITRE, { type: 'temps' }).tour).toBe(1);
     });
 });
 
@@ -281,9 +280,7 @@ describe('vues et coup automatique', () => {
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'equipes' }), 'a'),
         ).toEqual({ type: 'commencer' });
-        expect(jeu.coupAutomatique?.(etatDe(), 'a')).toEqual({
-            type: 'passer',
-        });
+        expect(jeu.coupAutomatique?.(etatDe(), 'a')).toBeNull();
         expect(jeu.coupAutomatique?.(enDevine(), 'c')).toBeNull();
     });
 });
@@ -331,5 +328,53 @@ describe('indice zéro ou illimité', () => {
             mot: 'ciel',
             nombre: 10,
         });
+    });
+});
+
+describe('bilan', () => {
+    it('compte les mots trouvés par chaque équipe', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            gagnante: 1,
+            reveles: reveles(0, 1, 9, 10, 11, 12, 13, 14, 15, 16),
+        });
+        expect(jeu.bilan(fin)).toEqual({
+            lignes: {
+                a: { points: 2, texte: 'Corail', detail: 'guide' },
+                b: { points: 8, texte: 'Azur', detail: 'guide' },
+                c: { points: 2, texte: 'Corail', detail: 'équipier' },
+                d: { points: 8, texte: 'Azur', detail: 'équipier' },
+            },
+            equipes: [
+                {
+                    nom: 'Corail',
+                    joueurs: ['a', 'c'],
+                    texte: '2 mots sur 9',
+                    gagnante: false,
+                },
+                {
+                    nom: 'Azur',
+                    joueurs: ['b', 'd'],
+                    texte: '8 mots sur 8',
+                    gagnante: true,
+                },
+            ],
+            gagnants: ['b', 'd'],
+        });
+    });
+
+    it('pose autant de pièges que le réglage le demande', () => {
+        const lance = jeu.creer(['a', 'b', 'c', 'd'], ALEA_FIXE, {
+            ...lireReglages(jeu.options, null),
+            pieges: 3,
+        }) as EtatFil;
+        const parti = suite(lance, 'a', { type: 'commencer' });
+        expect(parti.cle.filter((couleur) => couleur === PIEGE)).toHaveLength(
+            3,
+        );
+        expect(parti.cle.filter((couleur) => couleur === NEUTRE)).toHaveLength(
+            5,
+        );
+        expect(parti.cle).toHaveLength(CASES);
     });
 });

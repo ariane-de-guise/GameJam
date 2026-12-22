@@ -456,7 +456,7 @@ export function useEffetsDePartie(
 export function useVibrationAMonTour(monTour: boolean): void {
     useEffect(() => {
         if (monTour && 'vibrate' in navigator) {
-            navigator.vibrate(60);
+            navigator.vibrate([140, 90, 140]);
         }
     }, [monTour]);
 }

@@ -45,7 +45,7 @@ function Bande({
     return (
         <div class="flex flex-col gap-2">
             <div
-                class={`relative overflow-hidden rounded-full border-2 border-brume bg-surface ${grande ? 'h-20' : 'h-12'}`}
+                class={`relative overflow-hidden rounded-full border-2 border-brume bg-gradient-to-r from-azur via-surface to-peche ${grande ? 'h-[7rem]' : 'h-12'}`}
             >
                 {cible !== null &&
                     ZONES.map(([rayon, fond]) => (
@@ -60,7 +60,7 @@ function Bande({
                     ))}
                 {montrerCurseur && (
                     <span
-                        class="absolute inset-y-0 w-1.5 -translate-x-1/2 bg-[#ff5c8a]"
+                        class={`absolute inset-y-0 -translate-x-1/2 bg-[#ff5c8a] transition-[left] duration-200 ease-out ${grande ? 'w-[0.5rem]' : 'w-1.5'}`}
                         style={{ left: `${String(vue.position)}%` }}
                     />
                 )}
@@ -117,6 +117,7 @@ function Equipes({
 }
 
 const VERDICTS: [number, string][] = [
+    [25, 'Télépathes confirmés : c’est presque louche.'],
     [22, 'Vous lisez dans les pensées !'],
     [19, 'Sur la même longueur d’onde.'],
     [16, 'Belle complicité !'],

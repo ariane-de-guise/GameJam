@@ -7,9 +7,11 @@ import {
 import {
     type Alea,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -56,6 +58,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 5, nom: '5' },
         ],
         defaut: MANCHES,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Trois manches, un point par joueur battu.',
+        reglages: { manches: 3 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une seule manche : président ou rien.',
+        reglages: { manches: 1 },
+    },
+    {
+        id: 'mandat',
+        nom: 'Long mandat',
+        description: 'Cinq manches pour renverser le président.',
+        reglages: { manches: 5 },
     },
 ];
 
@@ -336,6 +359,7 @@ export const trouDeCul = definirJeu<EtatTrou>({
     joueursMin: 3,
     joueursMax: 5,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
 
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         debuterManche(
@@ -431,4 +455,8 @@ export const trouDeCul = definirJeu<EtatTrou>({
             ? { type: 'jouer', cartes: [main[0]?.id] }
             : { type: 'passer' };
     },
+    bilan: (etat) => ({
+        ...bilanDePoints(etat.ordre, etat.points),
+        departage: true,
+    }),
 });

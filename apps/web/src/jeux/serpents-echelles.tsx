@@ -31,7 +31,7 @@ function centre(numero: number): { x: number; y: number } {
 
 function recit(joueurs: Participant[], lancer: Lancer | null): string {
     if (!lancer) {
-        return 'La partie commence sur la case 1.';
+        return 'Les pions attendent au pied du plateau.';
     }
     const qui = pseudoDe(joueurs, lancer.joueur);
     if (lancer.cible > 100) {
@@ -123,7 +123,8 @@ function Plateau({
                 if (position === undefined) {
                     return null;
                 }
-                const { x, y } = centre(position);
+                const { x, y: ligne } = centre(Math.max(1, position));
+                const y = position === 0 ? ligne + 0.2 : ligne;
                 const decalage = (rang - (joueurs.length - 1) / 2) * 0.16;
                 return (
                     <g key={joueur.id}>
@@ -198,7 +199,11 @@ export function EcranSerpents({ salle }: PropsEcran) {
                                 />
                             </svg>
                             <span class="flex-1 truncate">{joueur.pseudo}</span>
-                            <span>case {vue.positions[joueur.id] ?? '?'}</span>
+                            <span>
+                                {(vue.positions[joueur.id] ?? 0) === 0
+                                    ? 'au départ'
+                                    : `case ${String(vue.positions[joueur.id])}`}
+                            </span>
                         </li>
                     ))}
                 </ul>
@@ -222,7 +227,9 @@ export function ManetteSerpents({ salle, moi, envoyer }: PropsManette) {
                     : `Au tour de ${pseudoDe(salle.partie.joueurs, attendu ?? '')}`}
             </p>
             <p class="text-ardoise">
-                Tu es sur la case {vue.positions[moi.id ?? ''] ?? '?'}.
+                {(vue.positions[moi.id ?? ''] ?? 0) === 0
+                    ? 'Ton pion attend au pied du plateau.'
+                    : `Tu es sur la case ${String(vue.positions[moi.id ?? ''])}.`}
             </p>
             <Bouton
                 desactive={!monTour}

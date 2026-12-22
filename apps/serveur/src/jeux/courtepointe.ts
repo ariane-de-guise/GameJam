@@ -1,8 +1,11 @@
 import { melanger } from './cartes.ts';
 import {
+    type Alea,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     lireReglages,
@@ -34,8 +37,57 @@ export const REGLAGES: OptionJeu[] = [
         choix: [
             { valeur: 0, nom: 'Aucune' },
             { valeur: 1, nom: 'Château au centre +10, domaine complet +5' },
+            { valeur: 2, nom: 'Château au centre +10' },
+            { valeur: 3, nom: 'Domaine complet +5' },
         ],
         defaut: 0,
+    },
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 3, nom: '3 (dynastie)' },
+        ],
+        defaut: 1,
+    },
+    {
+        id: 'duel',
+        nom: 'À deux joueurs',
+        choix: [
+            { valeur: 0, nom: 'Domaine de 5 × 5' },
+            { valeur: 1, nom: 'Grand duel : 7 × 7, tous les dominos' },
+        ],
+        defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Territoires et couronnes, rien de plus.',
+        reglages: { primes: 0, manches: 1, duel: 0 },
+    },
+    {
+        id: 'primes',
+        nom: 'Avec primes',
+        description:
+            '10 points pour un château au centre, 5 pour un domaine complet.',
+        reglages: { primes: 1, manches: 1, duel: 0 },
+    },
+    {
+        id: 'dynastie',
+        nom: 'Dynastie',
+        description: 'Trois manches d’affilée : le total des points décide.',
+        reglages: { primes: 0, manches: 3, duel: 0 },
+    },
+    {
+        id: 'grand-duel',
+        nom: 'Grand duel',
+        description:
+            'À deux : un domaine de 7 × 7 et les 48 dominos. Sans effet à trois ou quatre.',
+        reglages: { primes: 0, manches: 1, duel: 1 },
     },
 ];
 
@@ -51,12 +103,16 @@ export interface EtatCourtepointe {
     ligne: Reserve[];
     rois: string[];
     rang: number;
-    phase: 'ouverture' | 'pose' | 'choix' | 'fini';
+    phase: 'ouverture' | 'pose' | 'choix' | 'manche' | 'fini';
+    manche: number;
+    cumul: Record<string, number>;
     defausses: Record<string, number>;
     dernier: { joueur: string; action: 'choisit' | 'pose' | 'defausse' } | null;
 }
 
 export const COTE_DOMAINE = 5;
+export const COTE_DUEL = 7;
+export const MANCHES_DYNASTIE = 3;
 export const CHATEAU = '0,0';
 const PAS = [
     [1, 0],
@@ -140,6 +196,7 @@ export function peutPoser(
     x: number,
     y: number,
     sens: number,
+    cote = COTE_DOMAINE,
 ): boolean {
     const cases = casesDuDomino(x, y, sens);
     if (cases.some((position) => position === CHATEAU || domaine[position])) {
@@ -151,7 +208,7 @@ export function peutPoser(
     const etendue = (axe: 0 | 1) =>
         Math.max(...occupees.map((point) => point[axe])) -
         Math.min(...occupees.map((point) => point[axe]));
-    if (etendue(0) >= COTE_DOMAINE || etendue(1) >= COTE_DOMAINE) {
+    if (etendue(0) >= cote || etendue(1) >= cote) {
         return false;
     }
     return cases.some((position, rang) =>
@@ -167,12 +224,13 @@ export function peutPoser(
 export function posesPossibles(
     domaine: Domaine,
     domino: Domino,
+    cote = COTE_DOMAINE,
 ): { x: number; y: number; sens: number }[] {
     const poses = [];
-    for (let x = -COTE_DOMAINE; x <= COTE_DOMAINE; x++) {
-        for (let y = -COTE_DOMAINE; y <= COTE_DOMAINE; y++) {
+    for (let x = -cote; x <= cote; x++) {
+        for (let y = -cote; y <= cote; y++) {
             for (let sens = 0; sens < PAS.length; sens++) {
-                if (peutPoser(domaine, domino, x, y, sens)) {
+                if (peutPoser(domaine, domino, x, y, sens, cote)) {
                     poses.push({ x, y, sens });
                 }
             }
@@ -230,6 +288,41 @@ function dominoDe(numero: number): Domino {
     return DOMINOS[numero - 1] as Domino;
 }
 
+function enDuel(etat: Pick<EtatCourtepointe, 'regles' | 'ordre'>): boolean {
+    return etat.ordre.length === 2 && etat.regles.duel === 1;
+}
+
+function coteDe(etat: Pick<EtatCourtepointe, 'regles' | 'ordre'>): number {
+    return enDuel(etat) ? COTE_DUEL : COTE_DOMAINE;
+}
+
+function distribuer(
+    base: Pick<EtatCourtepointe, 'regles' | 'ordre' | 'manche' | 'cumul'>,
+    alea: Alea,
+): EtatCourtepointe {
+    const joueurs = base.ordre;
+    const rois = melanger(
+        joueurs.length === 2 ? [...joueurs, ...joueurs] : joueurs,
+        alea,
+    );
+    const pioche = melanger(
+        DOMINOS.map((domino) => domino.numero),
+        alea,
+    ).slice(0, enDuel(base) ? DOMINOS.length : joueurs.length * 12);
+    return tirer({
+        ...base,
+        domaines: Object.fromEntries(joueurs.map((joueur) => [joueur, {}])),
+        pioche,
+        aPoser: [],
+        ligne: [],
+        rois,
+        rang: 0,
+        phase: 'ouverture',
+        defausses: Object.fromEntries(joueurs.map((joueur) => [joueur, 0])),
+        dernier: null,
+    });
+}
+
 function tirer(etat: EtatCourtepointe): EtatCourtepointe {
     const nombre = etat.rois.length;
     return {
@@ -259,7 +352,13 @@ function avancer(etat: EtatCourtepointe): EtatCourtepointe {
         };
     }
     if (etat.ligne.length === 0) {
-        return { ...etat, phase: 'fini' };
+        return {
+            ...etat,
+            phase:
+                etat.manche < (etat.regles.manches as number)
+                    ? 'manche'
+                    : 'fini',
+        };
     }
     return {
         ...tirer({ ...etat, aPoser: etat.ligne }),
@@ -304,7 +403,7 @@ function poser(
     const domino = dominoDe((etat.aPoser[etat.rang] as Reserve).domino);
     const domaine = etat.domaines[joueur] as Domaine;
     if (type === 'defausser') {
-        if (posesPossibles(domaine, domino).length > 0) {
+        if (posesPossibles(domaine, domino, coteDe(etat)).length > 0) {
             return { erreur: 'pose_possible' };
         }
         return {
@@ -331,7 +430,16 @@ function poser(
     ) {
         return { erreur: 'coup_invalide' };
     }
-    if (!peutPoser(domaine, domino, x as number, y as number, sens as number)) {
+    if (
+        !peutPoser(
+            domaine,
+            domino,
+            x as number,
+            y as number,
+            sens as number,
+            coteDe(etat),
+        )
+    ) {
         return { erreur: 'pose_interdite' };
     }
     const [premiere, seconde] = casesDuDomino(
@@ -359,9 +467,26 @@ function jouer(
     etat: EtatCourtepointe,
     joueur: string,
     coup: unknown,
+    alea: Alea,
 ): Tour<EtatCourtepointe> {
     if (etat.phase === 'fini') {
         return { erreur: 'partie_terminee' };
+    }
+    if (etat.phase === 'manche') {
+        return lireChamp(coup, 'type') === 'suite' &&
+            etat.ordre.includes(joueur)
+            ? {
+                  etat: distribuer(
+                      {
+                          regles: etat.regles,
+                          ordre: etat.ordre,
+                          manche: etat.manche + 1,
+                          cumul: totaux(etat),
+                      },
+                      alea,
+                  ),
+              }
+            : { erreur: 'coup_invalide' };
     }
     if (joueur !== joueurDuTour(etat)) {
         return { erreur: 'pas_ton_tour' };
@@ -380,19 +505,34 @@ function scores(etat: EtatCourtepointe): Record<string, number> {
     );
 }
 
+function totaux(etat: EtatCourtepointe): Record<string, number> {
+    const points = scores(etat);
+    return Object.fromEntries(
+        etat.ordre.map((joueur) => [
+            joueur,
+            (etat.cumul[joueur] as number) + (points[joueur] as number),
+        ]),
+    );
+}
+
 function primes(etat: EtatCourtepointe, joueur: string): number {
-    if (etat.regles.primes !== 1) {
+    const primes = etat.regles.primes as number;
+    if (primes === 0) {
         return 0;
     }
     const cases = Object.keys(etat.domaines[joueur] as Domaine).map(
         (position) => coordonnees(position),
     );
-    const rayon = (COTE_DOMAINE - 1) / 2;
+    const cote = coteDe(etat);
+    const rayon = (cote - 1) / 2;
     const centre = cases.every(
         ([x, y]) => Math.abs(x) <= rayon && Math.abs(y) <= rayon,
     );
-    const complet = cases.length === COTE_DOMAINE * COTE_DOMAINE - 1;
-    return (centre ? PRIME_CENTRE : 0) + (complet ? PRIME_COMPLET : 0);
+    const complet = cases.length === cote * cote - 1;
+    return (
+        (centre && primes !== 3 ? PRIME_CENTRE : 0) +
+        (complet && primes !== 2 ? PRIME_COMPLET : 0)
+    );
 }
 
 export const courtepointe = definirJeu<EtatCourtepointe>({
@@ -401,36 +541,29 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
     joueursMin: 2,
     joueursMax: 4,
     options: REGLAGES,
-    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
-        const rois = melanger(
-            joueurs.length === 2 ? [...joueurs, ...joueurs] : joueurs,
+    prereglages: PREREGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
+        distribuer(
+            {
+                regles: reglages,
+                ordre: joueurs,
+                manche: 1,
+                cumul: Object.fromEntries(joueurs.map((joueur) => [joueur, 0])),
+            },
             alea,
-        );
-        const pioche = melanger(
-            DOMINOS.map((domino) => domino.numero),
-            alea,
-        ).slice(0, joueurs.length * 12);
-        return tirer({
-            regles: reglages,
-            ordre: joueurs,
-            domaines: Object.fromEntries(joueurs.map((joueur) => [joueur, {}])),
-            pioche,
-            aPoser: [],
-            ligne: [],
-            rois,
-            rang: 0,
-            phase: 'ouverture',
-            defausses: Object.fromEntries(joueurs.map((joueur) => [joueur, 0])),
-            dernier: null,
-        });
-    },
+        ),
     jouer,
-    attendus: (etat) => (etat.phase === 'fini' ? [] : [joueurDuTour(etat)]),
+    attendus: (etat) => {
+        if (etat.phase === 'manche') {
+            return etat.ordre;
+        }
+        return etat.phase === 'fini' ? [] : [joueurDuTour(etat)];
+    },
     classement: (etat) => {
         if (etat.phase !== 'fini') {
             return null;
         }
-        const points = scores(etat);
+        const points = totaux(etat);
         const bilans = Object.fromEntries(
             etat.ordre.map((joueur) => [
                 joueur,
@@ -448,9 +581,16 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
     },
     vuePublique: (etat) => ({
         phase: etat.phase,
-        tour: etat.phase === 'fini' ? null : joueurDuTour(etat),
+        tour:
+            etat.phase === 'fini' || etat.phase === 'manche'
+                ? null
+                : joueurDuTour(etat),
         domaines: etat.domaines,
         scores: scores(etat),
+        totaux: totaux(etat),
+        manche: etat.manche,
+        manches: etat.regles.manches as number,
+        cote: coteDe(etat),
         pioche: etat.pioche.length,
         aPoser: etat.aPoser,
         ligne: etat.ligne,
@@ -469,6 +609,9 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
     }),
     vuePrivee: () => null,
     coupAutomatique: (etat, joueur) => {
+        if (etat.phase === 'manche') {
+            return null;
+        }
         if (etat.phase !== 'pose') {
             return {
                 type: 'choisir',
@@ -478,7 +621,28 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
         const [pose] = posesPossibles(
             etat.domaines[joueur] as Domaine,
             dominoDe((etat.aPoser[etat.rang] as Reserve).domino),
+            coteDe(etat),
         );
         return pose ? { type: 'poser', ...pose } : { type: 'defausser' };
+    },
+    bilan: (etat) => {
+        const points = totaux(etat);
+        return {
+            lignes: Object.fromEntries(
+                etat.ordre.map((joueur) => {
+                    const { territoire, couronnes } = bilan(
+                        etat.domaines[joueur] as Domaine,
+                    );
+                    return [
+                        joueur,
+                        {
+                            points: points[joueur] as number,
+                            texte: accorder(points[joueur] as number, 'pt'),
+                            detail: `plus grand territoire : ${accorder(territoire, 'case')} · ${accorder(couronnes, 'couronne')}`,
+                        },
+                    ];
+                }),
+            ),
+        };
     },
 });

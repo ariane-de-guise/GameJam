@@ -426,3 +426,29 @@ describe('réglages de la partie', () => {
         expect(etat.regles).toEqual(reglages);
     });
 });
+
+describe('réglages de la soirée', () => {
+    it('ne dévoile aucune lettre quand les indices sont retirés', () => {
+        const etat = etatDe({
+            regles: { ...lireReglages(jeu.options, null), indices: 0 },
+        });
+        expect(jeu.echeance?.(etat)?.delaiMs).toBe(etat.regles.duree);
+        expect(suite(etat, ARBITRE, TEMPS)).toMatchObject({
+            phase: 'bilan',
+            devoilees: [],
+        });
+    });
+
+    it('fait dessiner chacun autant de fois que demandé', () => {
+        const partie = (tours: number) =>
+            (
+                jeu.creer(['a', 'b', 'c'], ALEA_FIXE, {
+                    ...lireReglages(jeu.options, null),
+                    tours,
+                }) as EtatGribouillis
+            ).tours;
+        expect(partie(0)).toBe(6);
+        expect(partie(1)).toBe(3);
+        expect(partie(3)).toBe(9);
+    });
+});

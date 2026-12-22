@@ -509,3 +509,34 @@ describe('allitérations', () => {
         expect(etat.gains).toEqual({ a: 2, b: 1, c: 0 });
     });
 });
+
+describe('règles du jeu d’origine', () => {
+    it('ne laisse pas un article tenir lieu de lettre', () => {
+        const etat = etatDe({
+            lettre: 'L',
+            reponses: { a: ['La tuque', 'Lion'], b: ['', ''], c: ['', ''] },
+            verdicts: { 'a:0': true, 'a:1': true },
+        });
+        expect(etatDeReponse(etat, 'a', 0)).toBe('hors_lettre');
+        expect(etatDeReponse(etat, 'a', 1)).toBe('valide');
+    });
+
+    it('ne compte ni l’article ni les petits mots dans le bonus', () => {
+        expect(pointsDeReponse('Le lion', 'L')).toBe(1);
+        expect(pointsDeReponse('Dent de dragon', 'D')).toBe(2);
+        expect(pointsDeReponse('L’arc-en-ciel', 'A')).toBe(1);
+        expect(pointsDeReponse('Lac la Loutre', 'L')).toBe(2);
+    });
+
+    it('annule une réponse déjà donnée par le même joueur dans la manche', () => {
+        const etat = etatDe({
+            reponses: { a: ['Pomme', 'Pommes'], b: ['', ''], c: ['', ''] },
+            verdicts: { 'a:0': true, 'a:1': true },
+        });
+        expect(etatDeReponse(etat, 'a', 0)).toBe('valide');
+        expect(etatDeReponse(etat, 'a', 1)).toBe('repetee');
+        const refusee = { ...etat, verdicts: { 'a:0': false, 'a:1': true } };
+        expect(etatDeReponse(refusee, 'a', 0)).toBe('refusee');
+        expect(etatDeReponse(refusee, 'a', 1)).toBe('valide');
+    });
+});

@@ -37,8 +37,10 @@ function domainePlein(): Domaine {
 
 function etatDe(surcharge: Partial<EtatCourtepointe> = {}): EtatCourtepointe {
     return {
-        regles: { primes: 0 },
+        regles: { primes: 0, manches: 1, duel: 0 },
         ordre: ['a', 'b', 'c'],
+        manche: 1,
+        cumul: { a: 0, b: 0, c: 0 },
         domaines: { a: {}, b: {}, c: {} },
         pioche: [10, 11, 12],
         aPoser: [
@@ -383,5 +385,92 @@ describe('primes de fin de partie', () => {
         expect(
             jeu.vuePublique({ ...etat, regles: { primes: 0 } }),
         ).toMatchObject({ scores: { a: 0, b: 1, c: 0 } });
+        expect(
+            jeu.vuePublique({ ...etat, regles: { primes: 2 } }),
+        ).toMatchObject({ scores: { a: 10, b: 1, c: 10 } });
+        expect(
+            jeu.vuePublique({ ...etat, regles: { primes: 3 } }),
+        ).toMatchObject({ scores: { a: 5, b: 1, c: 0 } });
+    });
+});
+
+describe('dynastie', () => {
+    const DYNASTIE = { primes: 0, manches: 3, duel: 0 };
+    const finDeManche = (surcharge: Partial<EtatCourtepointe> = {}) =>
+        etatDe({
+            regles: DYNASTIE,
+            phase: 'pose',
+            rang: 2,
+            ligne: [],
+            pioche: [],
+            domaines: { a: {}, b: {}, c: { '-1,0': carre('lac', 2) } },
+            ...surcharge,
+        });
+
+    it('attend un joueur entre deux manches, puis redistribue en gardant le total', () => {
+        const pause = suite(finDeManche(), 'c', poser(1, 0, 0));
+        expect(pause.phase).toBe('manche');
+        expect(jeu.classement(pause)).toBeNull();
+        expect(jeu.attendus(pause)).toEqual(['a', 'b', 'c']);
+        expect(jeu.coupAutomatique?.(pause, 'a')).toBeNull();
+        expect(jeu.vuePublique(pause)).toMatchObject({
+            tour: null,
+            manche: 1,
+            manches: 3,
+            totaux: { a: 0, b: 0, c: 2 },
+        });
+        expect(refus(pause, 'a', { type: 'poser' })).toBe('coup_invalide');
+        expect(refus(pause, 'tele', { type: 'suite' })).toBe('coup_invalide');
+        const suivante = suite(pause, 'b', { type: 'suite' });
+        expect(suivante).toMatchObject({
+            phase: 'ouverture',
+            manche: 2,
+            cumul: { a: 0, b: 0, c: 2 },
+            domaines: { a: {}, b: {}, c: {} },
+        });
+        expect(suivante.pioche.length + suivante.ligne.length).toBe(36);
+    });
+
+    it('classe au total des trois manches', () => {
+        const fin = suite(
+            finDeManche({ manche: 3, cumul: { a: 9, b: 4, c: 0 } }),
+            'c',
+            poser(1, 0, 0),
+        );
+        expect(fin.phase).toBe('fini');
+        expect(jeu.classement(fin)).toEqual(['a', 'b', 'c']);
+        expect(jeu.bilan(fin).lignes).toMatchObject({
+            a: { points: 9 },
+            c: { points: 2 },
+        });
+    });
+});
+
+describe('grand duel', () => {
+    it('joue à deux avec les 48 dominos sur un domaine de sept cases', () => {
+        const duel = jeu.creer(['a', 'b'], ALEA_FIXE, {
+            primes: 0,
+            manches: 1,
+            duel: 1,
+        }) as EtatCourtepointe;
+        expect(duel.pioche.length + duel.ligne.length).toBe(48);
+        expect(jeu.vuePublique(duel)).toMatchObject({ cote: 7 });
+        const trio = jeu.creer(['a', 'b', 'c'], ALEA_FIXE, {
+            primes: 0,
+            manches: 1,
+            duel: 1,
+        }) as EtatCourtepointe;
+        expect(jeu.vuePublique(trio)).toMatchObject({ cote: 5 });
+        const large: Domaine = {
+            '1,0': carre('lac'),
+            '2,0': carre('lac'),
+            '3,0': carre('lac'),
+            '4,0': carre('lac'),
+        };
+        expect(peutPoser(large, LAC_LAC, 5, 0, 0)).toBe(false);
+        expect(peutPoser(large, LAC_LAC, 5, 0, 0, 7)).toBe(true);
+        expect(posesPossibles(large, LAC_LAC, 7).length).toBeGreaterThan(
+            posesPossibles(large, LAC_LAC).length,
+        );
     });
 });

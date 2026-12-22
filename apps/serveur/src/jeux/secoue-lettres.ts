@@ -5,9 +5,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -75,6 +77,67 @@ export const REGLAGES: OptionJeu[] = [
         ],
         defaut: LETTRES_MIN,
     },
+    {
+        id: 'objectif',
+        nom: 'Fin de la partie',
+        choix: [
+            { valeur: 0, nom: 'Après les manches' },
+            { valeur: 50, nom: 'Premier à 50 points' },
+            { valeur: 100, nom: 'Premier à 100 points' },
+        ],
+        defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Grille 4 × 4, trois manches de 3 minutes.',
+        reglages: {
+            grille: 4,
+            manches: 3,
+            duree: 180000,
+            lettres: 3,
+            objectif: 0,
+        },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une manche de 2 minutes.',
+        reglages: {
+            grille: 4,
+            manches: 1,
+            duree: 120000,
+            lettres: 3,
+            objectif: 0,
+        },
+    },
+    {
+        id: 'grande-grille',
+        nom: 'Grande grille',
+        description: 'Grille 5 × 5, mots de 4 lettres au moins.',
+        reglages: {
+            grille: 5,
+            manches: 3,
+            duree: 180000,
+            lettres: 4,
+            objectif: 0,
+        },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Cinq manches de 5 minutes sur la grande grille.',
+        reglages: {
+            grille: 5,
+            manches: 5,
+            duree: 300000,
+            lettres: 4,
+            objectif: 0,
+        },
+    },
 ];
 
 export interface EtatSecoue {
@@ -112,12 +175,12 @@ export function estSurLaGrille(grille: string[], mot: string): boolean {
     const chercher = (rang: number, chemin: number[]): boolean =>
         rang === mot.length ||
         grille.some(
-            (lettre, position) =>
-                lettre === mot[rang] &&
+            (face, position) =>
+                mot.startsWith(face, rang) &&
                 !chemin.includes(position) &&
                 (chemin.length === 0 ||
                     voisines(cote, chemin.at(-1) as number, position)) &&
-                chercher(rang + 1, [...chemin, position]),
+                chercher(rang + face.length, [...chemin, position]),
         );
     return chercher(0, []);
 }
@@ -126,7 +189,8 @@ function secouer(alea: Alea, cote: number): string[] {
     const cases = cote * cote;
     return melanger(cases > DES.length ? [...DES, ...DES] : DES, alea)
         .slice(0, cases)
-        .map((de) => de[alea.entier(de.length)] as string);
+        .map((de) => de[alea.entier(de.length)] as string)
+        .map((face) => (face === 'Q' ? 'QU' : face));
 }
 
 function nouvelleManche(etat: EtatSecoue, alea: Alea): EtatSecoue {
@@ -239,11 +303,17 @@ function jouer(
         return { erreur: 'coup_invalide' };
     }
     return {
-        etat:
-            etat.manche === (etat.regles.manches as number)
-                ? { ...etat, phase: 'fini' }
-                : nouvelleManche(etat, alea),
+        etat: estTerminee(etat)
+            ? { ...etat, phase: 'fini' }
+            : nouvelleManche(etat, alea),
     };
+}
+
+function estTerminee(etat: EtatSecoue): boolean {
+    const objectif = etat.regles.objectif as number;
+    return objectif > 0
+        ? Math.max(...Object.values(etat.points)) >= objectif
+        : etat.manche === (etat.regles.manches as number);
 }
 
 function attendus(etat: EtatSecoue): string[] {
@@ -271,6 +341,7 @@ export const secoueLettres = definirJeu<EtatSecoue>({
     joueursMin: 1,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouvelleManche(
             {
@@ -301,6 +372,7 @@ export const secoueLettres = definirJeu<EtatSecoue>({
         phase: etat.phase,
         manche: etat.manche,
         manches: etat.regles.manches as number,
+        objectif: etat.regles.objectif as number,
         grille: etat.grille,
         prets: etat.prets,
         nombres: Object.fromEntries(
@@ -330,4 +402,5 @@ export const secoueLettres = definirJeu<EtatSecoue>({
     coupAutomatique: (etat) =>
         etat.phase === 'recherche' ? { type: 'terminer' } : null,
     echeance,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
-import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
+import { COULEURS_JOUEURS, useSecondes } from './commun';
 
 type Indice = 'place' | 'present' | 'absent';
 
@@ -11,12 +11,9 @@ interface Essai {
 }
 
 interface VuePublique {
-    phase: 'options' | 'devine' | 'revelation' | 'fini';
-    hote: string;
+    phase: 'devine' | 'revelation' | 'fini';
     longueur: number;
-    longueurs: number[];
     manches: number;
-    choixManches: number[];
     manche: number;
     essaisMax: number;
     grilles: Record<string, Indice[][]>;
@@ -93,20 +90,16 @@ export function EcranMot({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
     const secondes = useSecondes(salle.partie);
-    let titre = `${pseudoDe(joueurs, vue.hote)} règle la partie`;
-    if (vue.phase === 'devine') {
-        titre = `Un mot de ${String(vue.longueur)} lettres`;
-    } else if (vue.phase !== 'options') {
-        titre = `Le mot était ${vue.secret ?? ''}`;
-    }
+    const titre =
+        vue.phase === 'devine'
+            ? `Un mot de ${String(vue.longueur)} lettres`
+            : `Le mot était ${vue.secret ?? ''}`;
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-5">
             <div class="flex items-baseline justify-between gap-6">
                 <p class="font-main text-5xl text-lien">{titre}</p>
                 <p class="text-2xl text-ardoise">
-                    {vue.phase === 'options'
-                        ? `${String(vue.longueur)} lettres · ${String(vue.manches)} manches`
-                        : `Manche ${String(vue.manche)} de ${String(vue.manches)}`}
+                    Manche {vue.manche} de {vue.manches}
                     {vue.phase === 'devine' &&
                         secondes !== null &&
                         ` · ${String(secondes)} s`}
@@ -192,7 +185,6 @@ export function EcranMot({ salle }: PropsEcran) {
 export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
     const vue = salle.partie.publique as VuePublique;
     const { essais } = salle.partie.privee as VuePrivee;
-    const { joueurs } = salle.partie;
     const secondes = useSecondes(salle.partie);
     const [mot, setMot] = useState('');
     const id = moi.id ?? '';
@@ -262,74 +254,6 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                 connues.set(lettre, indice);
             }
         });
-    }
-
-    if (vue.phase === 'options') {
-        return (
-            <Cadre>
-                {vue.hote === id ? (
-                    <>
-                        <p class="font-semibold">Règle la partie.</p>
-                        <p class="text-sm">Longueur du mot</p>
-                        <div class="flex gap-2">
-                            {vue.longueurs.map((longueur) => (
-                                <Bouton
-                                    key={longueur}
-                                    variante={
-                                        longueur === vue.longueur
-                                            ? 'principal'
-                                            : 'discret'
-                                    }
-                                    surClic={() => {
-                                        coup({
-                                            type: 'regler',
-                                            longueur,
-                                            manches: vue.manches,
-                                        });
-                                    }}
-                                >
-                                    {longueur} lettres
-                                </Bouton>
-                            ))}
-                        </div>
-                        <p class="text-sm">Nombre de manches</p>
-                        <div class="flex gap-2">
-                            {vue.choixManches.map((manches) => (
-                                <Bouton
-                                    key={manches}
-                                    variante={
-                                        manches === vue.manches
-                                            ? 'principal'
-                                            : 'discret'
-                                    }
-                                    surClic={() => {
-                                        coup({
-                                            type: 'regler',
-                                            longueur: vue.longueur,
-                                            manches,
-                                        });
-                                    }}
-                                >
-                                    {manches}
-                                </Bouton>
-                            ))}
-                        </div>
-                        <Bouton
-                            surClic={() => {
-                                coup({ type: 'commencer' });
-                            }}
-                        >
-                            Commencer
-                        </Bouton>
-                    </>
-                ) : (
-                    <p class="font-semibold">
-                        {pseudoDe(joueurs, vue.hote)} règle la partie :{' '}
-                        {vue.longueur} lettres, {vue.manches} manches.
-                    </p>
-                )}
-            </Cadre>
-        );
     }
 
     const enJeu = vue.phase === 'devine' && !fini;
