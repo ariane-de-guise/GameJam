@@ -5,9 +5,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -74,6 +76,33 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 4, nom: '4 lettres' },
         ],
         defaut: LETTRES_MIN,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Grille 4 × 4, trois manches de 3 minutes.',
+        reglages: { grille: 4, manches: 3, duree: 180000, lettres: 3 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une manche de 2 minutes.',
+        reglages: { grille: 4, manches: 1, duree: 120000, lettres: 3 },
+    },
+    {
+        id: 'grande-grille',
+        nom: 'Grande grille',
+        description: 'Grille 5 × 5, mots de 4 lettres au moins.',
+        reglages: { grille: 5, manches: 3, duree: 180000, lettres: 4 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Cinq manches de 5 minutes sur la grande grille.',
+        reglages: { grille: 5, manches: 5, duree: 300000, lettres: 4 },
     },
 ];
 
@@ -271,6 +300,7 @@ export const secoueLettres = definirJeu<EtatSecoue>({
     joueursMin: 1,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouvelleManche(
             {
@@ -330,4 +360,5 @@ export const secoueLettres = definirJeu<EtatSecoue>({
     coupAutomatique: (etat) =>
         etat.phase === 'recherche' ? { type: 'terminer' } : null,
     echeance,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

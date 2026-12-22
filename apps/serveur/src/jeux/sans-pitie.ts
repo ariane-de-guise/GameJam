@@ -2,9 +2,11 @@ import { melanger } from './cartes.ts';
 import {
     type Alea,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -63,6 +65,43 @@ export const REGLAGES: OptionJeu[] = [
         ],
         defaut: LIMITE_DE_CARTES,
     },
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 3, nom: '3' },
+            { valeur: 5, nom: '5' },
+        ],
+        defaut: 1,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Une manche, 7 cartes, éliminé à 25.',
+        reglages: { main: 7, limite: 25, manches: 1 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: '5 cartes et la porte dès 15 cartes en main.',
+        reglages: { main: 5, limite: 15, manches: 1 },
+    },
+    {
+        id: 'tournoi',
+        nom: 'Tournoi',
+        description: 'Trois manches : un point par joueur battu.',
+        reglages: { main: 7, limite: 25, manches: 3 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Cinq manches, 10 cartes, éliminé à 40.',
+        reglages: { main: 10, limite: 40, manches: 5 },
+    },
 ];
 
 export interface EtatSP {
@@ -81,6 +120,8 @@ export interface EtatSP {
     oubli: string | null;
     elimines: string[];
     gagnant: string | null;
+    manche: number;
+    points: Record<string, number>;
     dernier: EvenementSP | null;
 }
 
@@ -203,19 +244,87 @@ function tirer(
     };
 }
 
+function rangsDeManche(etat: EtatSP): string[] {
+    return [
+        etat.gagnant as string,
+        ...etat.actifs
+            .filter((joueur) => joueur !== etat.gagnant)
+            .sort((a, b) => mainDe(etat, a).length - mainDe(etat, b).length),
+        ...[...etat.elimines].reverse(),
+    ];
+}
+
+function couronner(etat: EtatSP, gagnant: string): EtatSP {
+    const clos = { ...etat, gagnant };
+    const rangs = rangsDeManche(clos);
+    return {
+        ...clos,
+        points: Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                (etat.points[joueur] as number) +
+                    rangs.length -
+                    1 -
+                    rangs.indexOf(joueur),
+            ]),
+        ),
+    };
+}
+
+function estFinie(etat: EtatSP): boolean {
+    return (
+        etat.gagnant !== null && etat.manche >= (etat.regles.manches as number)
+    );
+}
+
+function distribuer(
+    joueurs: string[],
+    premier: string,
+    alea: Alea,
+    reglages: Reglages,
+): Omit<EtatSP, 'manche' | 'points'> {
+    const paquet = melanger(creerPaquetSP(), alea);
+    const mains: Record<string, CarteSP[]> = {};
+    joueurs.forEach((joueur, rang) => {
+        mains[joueur] = paquet.slice(
+            rang * (reglages.main as number),
+            (rang + 1) * (reglages.main as number),
+        );
+    });
+    const reste = paquet.slice(joueurs.length * (reglages.main as number));
+    const premiere = reste.find((carte) => carte.genre === 'nombre') as CarteSP;
+    return {
+        regles: reglages,
+        ordre: joueurs,
+        actifs: joueurs,
+        mains,
+        pioche: reste.filter((carte) => carte !== premiere),
+        defausse: [premiere],
+        couleur: premiere.couleur as CouleurSP,
+        sens: 1,
+        tour: premier,
+        penalite: 0,
+        penaliteMin: 0,
+        roulette: null,
+        oubli: null,
+        elimines: [],
+        gagnant: null,
+        dernier: null,
+    };
+}
+
 function appliquerLimite(etat: EtatSP, joueur: string): EtatSP {
     const main = mainDe(etat, joueur);
     if (main.length < (etat.regles.limite as number)) {
         return etat;
     }
     const actifs = etat.actifs.filter((autre) => autre !== joueur);
-    return {
+    const elimine: EtatSP = {
         ...etat,
         actifs,
         elimines: [...etat.elimines, joueur],
         mains: { ...etat.mains, [joueur]: [] },
         pioche: [...etat.pioche, ...main],
-        gagnant: actifs.length === 1 ? (actifs[0] as string) : null,
         dernier: {
             joueur,
             action: 'elimine',
@@ -223,6 +332,9 @@ function appliquerLimite(etat: EtatSP, joueur: string): EtatSP {
             nombre: main.length,
         },
     };
+    return actifs.length === 1
+        ? couronner(elimine, actifs[0] as string)
+        : elimine;
 }
 
 function choisirRoulette(
@@ -350,7 +462,7 @@ function poser(etat: EtatSP, joueur: string, coup: unknown): Tour<EtatSP> {
         dernier: { joueur, action: 'joue', carte, nombre: 1 },
     };
     if (reste.length === 0) {
-        return { etat: { ...pose, gagnant: joueur } };
+        return { etat: couronner(pose, joueur) };
     }
     if (echange) {
         pose = {
@@ -434,44 +546,35 @@ export const sansPitie = definirJeu<EtatSP>({
     joueursMax: 10,
     options: REGLAGES,
 
-    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
-        const paquet = melanger(creerPaquetSP(), alea);
-        const mains: Record<string, CarteSP[]> = {};
-        joueurs.forEach((joueur, rang) => {
-            mains[joueur] = paquet.slice(
-                rang * (reglages.main as number),
-                (rang + 1) * (reglages.main as number),
-            );
-        });
-        const reste = paquet.slice(joueurs.length * (reglages.main as number));
-        const premiere = reste.find(
-            (carte) => carte.genre === 'nombre',
-        ) as CarteSP;
-        return {
-            regles: reglages,
-            ordre: joueurs,
-            actifs: joueurs,
-            mains,
-            pioche: reste.filter((carte) => carte !== premiere),
-            defausse: [premiere],
-            couleur: premiere.couleur as CouleurSP,
-            sens: 1,
-            tour: joueurs[0] as string,
-            penalite: 0,
-            penaliteMin: 0,
-            roulette: null,
-            oubli: null,
-            elimines: [],
-            gagnant: null,
-            dernier: null,
-        };
-    },
+    prereglages: PREREGLAGES,
+
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
+        ...distribuer(joueurs, joueurs[0] as string, alea, reglages),
+        manche: 1,
+        points: Object.fromEntries(joueurs.map((joueur) => [joueur, 0])),
+    }),
 
     jouer: (etat, joueur, coup, alea) => {
-        if (etat.gagnant !== null) {
+        const type = lireChamp(coup, 'type');
+        if (estFinie(etat)) {
             return { erreur: 'partie_terminee' };
         }
-        const type = lireChamp(coup, 'type');
+        if (etat.gagnant !== null) {
+            return type === 'suite'
+                ? {
+                      etat: {
+                          ...distribuer(
+                              etat.ordre,
+                              etat.gagnant,
+                              alea,
+                              etat.regles,
+                          ),
+                          manche: etat.manche + 1,
+                          points: etat.points,
+                      },
+                  }
+                : { erreur: 'coup_invalide' };
+        }
         if (type === 'denoncer') {
             return denoncer(etat, joueur, coup, alea);
         }
@@ -496,21 +599,24 @@ export const sansPitie = definirJeu<EtatSP>({
             : { etat: { ...tour.etat, oubli: joueur } };
     },
 
-    attendus: (etat) => (etat.gagnant === null ? [etat.tour] : []),
+    attendus: (etat) => {
+        if (etat.gagnant === null) {
+            return [etat.tour];
+        }
+        return estFinie(etat) ? [] : etat.ordre;
+    },
 
-    classement: (etat) =>
-        etat.gagnant === null
-            ? null
-            : [
-                  etat.gagnant,
-                  ...etat.actifs
-                      .filter((joueur) => joueur !== etat.gagnant)
-                      .sort(
-                          (a, b) =>
-                              mainDe(etat, a).length - mainDe(etat, b).length,
-                      ),
-                  ...[...etat.elimines].reverse(),
-              ],
+    classement: (etat) => {
+        if (!estFinie(etat)) {
+            return null;
+        }
+        const rangs = rangsDeManche(etat);
+        return [...etat.ordre].sort(
+            (a, b) =>
+                (etat.points[b] as number) - (etat.points[a] as number) ||
+                rangs.indexOf(a) - rangs.indexOf(b),
+        );
+    },
 
     vuePublique: (etat) => ({
         sommet: sommet(etat),
@@ -525,6 +631,11 @@ export const sansPitie = definirJeu<EtatSP>({
         ),
         elimines: etat.elimines,
         limite: etat.regles.limite as number,
+        manche: etat.manche,
+        manches: etat.regles.manches as number,
+        points: etat.points,
+        gagnant: etat.gagnant,
+        rangs: etat.gagnant === null ? null : rangsDeManche(etat),
         dernier: etat.dernier,
     }),
 
@@ -542,6 +653,9 @@ export const sansPitie = definirJeu<EtatSP>({
     },
 
     coupAutomatique: (etat, joueur) => {
+        if (etat.gagnant !== null) {
+            return null;
+        }
         const main = mainDe(etat, joueur);
         const couleur = couleurPreferee(main);
         if (etat.roulette !== null) {
@@ -561,4 +675,6 @@ export const sansPitie = definirJeu<EtatSP>({
               }
             : { type: 'piocher' };
     },
+
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

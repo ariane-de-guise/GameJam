@@ -326,3 +326,18 @@ describe('réglages de la partie', () => {
         expect(etat.regles).toEqual(reglages);
     });
 });
+
+describe('nombre de tours', () => {
+    it('suit le réglage, ou la taille de la tablée', () => {
+        const partie = (tours: number) =>
+            (
+                jeu.creer(['a', 'b', 'c'], ALEA_FIXE, {
+                    ...lireReglages(jeu.options, null),
+                    tours,
+                }) as EtatNuancier
+            ).tours;
+        expect(partie(0)).toBe(6);
+        expect(partie(1)).toBe(3);
+        expect(partie(3)).toBe(9);
+    });
+});

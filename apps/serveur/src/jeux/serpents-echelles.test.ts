@@ -172,7 +172,7 @@ describe('réglages', () => {
         });
         expect(
             (jeu.creer(['a', 'b'], ALEA_REEL) as EtatSerpents).regles,
-        ).toEqual({ exacte: 1 });
+        ).toEqual({ exacte: 1, six: 1, depart: 0 });
     });
 
     it('laisse gagner en dépassant quand le lancer exact n’est pas exigé', () => {
@@ -196,5 +196,80 @@ describe('réglages', () => {
         expect('etat' in libre && (libre.etat as EtatSerpents).gagnant).toBe(
             'a',
         );
+    });
+});
+
+describe('variantes', () => {
+    it('rebondit sur la dernière case', () => {
+        const etat = lancer(
+            etatDe({
+                positions: { a: ARRIVEE - 2, b: 1 },
+                regles: { exacte: 2 },
+                sauts: {},
+            }),
+            'a',
+            5,
+        );
+        expect(etat.positions.a).toBe(ARRIVEE - 3);
+        expect(
+            lancer(
+                etatDe({
+                    positions: { a: ARRIVEE - 2, b: 1 },
+                    regles: { exacte: 2 },
+                }),
+                'a',
+                2,
+            ).gagnant,
+        ).toBe('a');
+    });
+
+    it('ne fait pas rejouer sur un 6 quand la règle est retirée', () => {
+        expect(
+            lancer(etatDe({ regles: { six: 0 }, sauts: {} }), 'a', 6).tour,
+        ).toBe(1);
+    });
+
+    it('exige un 6 pour quitter la case de départ', () => {
+        const regles = { depart: 1 };
+        expect(lancer(etatDe({ regles, sauts: {} }), 'a', 3).positions.a).toBe(
+            1,
+        );
+        expect(lancer(etatDe({ regles, sauts: {} }), 'a', 6).positions.a).toBe(
+            7,
+        );
+        expect(
+            lancer(
+                etatDe({ regles, sauts: {}, positions: { a: 5, b: 1 } }),
+                'a',
+                3,
+            ).positions.a,
+        ).toBe(8);
+    });
+
+    it('propose des préréglages valides', () => {
+        for (const prereglage of jeu.prereglages ?? []) {
+            expect(
+                (
+                    jeu.creer(
+                        ['a', 'b'],
+                        ALEA_REEL,
+                        prereglage.reglages,
+                    ) as EtatSerpents
+                ).regles,
+            ).toEqual(prereglage.reglages);
+        }
+    });
+});
+
+describe('bilan', () => {
+    it('donne la case atteinte par chacun', () => {
+        expect(
+            jeu.bilan(etatDe({ positions: { a: 100, b: 42 }, gagnant: 'a' })),
+        ).toEqual({
+            lignes: {
+                a: { points: 100, texte: 'case 100' },
+                b: { points: 42, texte: 'case 42' },
+            },
+        });
     });
 });

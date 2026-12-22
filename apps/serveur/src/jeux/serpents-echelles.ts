@@ -1,5 +1,6 @@
 import {
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     definirJeu,
     lireChamp,
@@ -99,8 +100,48 @@ export const REGLAGES: OptionJeu[] = [
         choix: [
             { valeur: 1, nom: 'Lancer exact' },
             { valeur: 0, nom: 'Dépassement permis' },
+            { valeur: 2, nom: 'Rebond' },
         ],
         defaut: 1,
+    },
+    {
+        id: 'six',
+        nom: 'Un 6',
+        choix: [
+            { valeur: 1, nom: 'Fait rejouer' },
+            { valeur: 0, nom: 'Ne fait pas rejouer' },
+        ],
+        defaut: 1,
+    },
+    {
+        id: 'depart',
+        nom: 'Pour quitter la case 1',
+        choix: [
+            { valeur: 0, nom: 'Aucune condition' },
+            { valeur: 1, nom: 'Il faut un 6' },
+        ],
+        defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Lancer exact pour finir, le 6 fait rejouer.',
+        reglages: { exacte: 1, six: 1, depart: 0 },
+    },
+    {
+        id: 'express',
+        nom: 'Express',
+        description: 'On gagne en dépassant la case 100.',
+        reglages: { exacte: 0, six: 1, depart: 0 },
+    },
+    {
+        id: 'coriace',
+        nom: 'Coriace',
+        description: 'Un 6 pour partir, et on rebondit sur la case 100.',
+        reglages: { exacte: 2, six: 1, depart: 1 },
     },
 ];
 
@@ -128,6 +169,7 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
     joueursMax: 6,
 
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
         regles: reglages,
         sauts: PLATEAUX[alea.entier(PLATEAUX.length)] as Record<number, number>,
@@ -150,10 +192,14 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
         }
         const de = 1 + alea.entier(6);
         const depart = etat.positions[joueurId] as number;
+        const bloque = etat.regles.depart === 1 && depart === 1 && de !== 6;
+        const visee = bloque ? depart : depart + de;
         const cible =
             etat.regles.exacte === 0
-                ? Math.min(depart + de, ARRIVEE)
-                : depart + de;
+                ? Math.min(visee, ARRIVEE)
+                : etat.regles.exacte === 2 && visee > ARRIVEE
+                  ? 2 * ARRIVEE - visee
+                  : visee;
         const arrivee = cible > ARRIVEE ? depart : (etat.sauts[cible] ?? cible);
         const gagne = arrivee === ARRIVEE;
         return {
@@ -161,7 +207,7 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
                 ...etat,
                 positions: { ...etat.positions, [joueurId]: arrivee },
                 tour:
-                    gagne || de === 6
+                    gagne || (de === 6 && etat.regles.six !== 0)
                         ? etat.tour
                         : (etat.tour + 1) % etat.ordre.length,
                 dernier: {
@@ -201,4 +247,16 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
     }),
 
     coupAutomatique: () => ({ type: 'lancer' }),
+
+    bilan: (etat) => ({
+        lignes: Object.fromEntries(
+            etat.ordre.map((joueur) => {
+                const position = etat.positions[joueur] as number;
+                return [
+                    joueur,
+                    { points: position, texte: `case ${String(position)}` },
+                ];
+            }),
+        ),
+    }),
 });

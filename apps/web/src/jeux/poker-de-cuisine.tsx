@@ -111,27 +111,28 @@ export function EcranPoker({ salle }: PropsEcran) {
             </div>
             <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4">
                 <div class="flex gap-3">
-                    {vue.communes.length === 0 ? (
-                        <p class="text-3xl text-ardoise">
-                            Les cartes communes arrivent après le premier tour
-                            d'enchères.
-                        </p>
-                    ) : (
-                        vue.communes.map((carte) => (
-                            <CarteVue
-                                key={carte.id}
-                                carte={carte}
-                                taille="grande"
+                    {vue.communes.map((carte) => (
+                        <div key={carte.id} class="anim-pop">
+                            <CarteVue carte={carte} taille="grande" />
+                        </div>
+                    ))}
+                    {Array.from(
+                        { length: 5 - vue.communes.length },
+                        (_, rang) => (
+                            <div
+                                key={rang}
+                                aria-hidden="true"
+                                class="h-44 w-32 rounded-2xl border-[0.15rem] border-dashed border-brume/60"
                             />
-                        ))
+                        ),
                     )}
                 </div>
-                <p class="text-3xl">
-                    {enCours && (
-                        <span class="font-bold">Pot : {vue.pot} · </span>
-                    )}
-                    {recit(joueurs, vue)}
-                </p>
+                {enCours && (
+                    <p class="anim-pop rounded-full border-2 border-encre bg-peche px-[1.4rem] py-[0.2rem] font-titre text-4xl font-extrabold">
+                        Pot : {vue.pot}
+                    </p>
+                )}
+                <p class="text-3xl">{recit(joueurs, vue)}</p>
             </div>
             <ul
                 class="grid gap-4"

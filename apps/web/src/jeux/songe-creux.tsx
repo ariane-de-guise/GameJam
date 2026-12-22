@@ -119,6 +119,31 @@ export function EcranSonge({ salle }: PropsEcran) {
                 {vue.recit && `« ${vue.recit} »`}
             </p>
             <div class="flex min-h-0 flex-1 items-start justify-center gap-4">
+                {vue.table.length === 0 &&
+                    joueurs.map((joueur) => {
+                        const pose =
+                            vue.phase === 'choix' &&
+                            (joueur.id === vue.conteur ||
+                                vue.proposes.includes(joueur.id));
+                        return (
+                            <div
+                                key={joueur.id}
+                                class="flex flex-col items-center gap-[0.4rem]"
+                            >
+                                <div
+                                    class={`flex h-[14rem] w-[9.4rem] items-center justify-center rounded-2xl border-[0.2rem] transition-all duration-500 ${pose ? 'border-lien bg-lavande' : 'border-dashed border-brume/60'}`}
+                                    aria-hidden="true"
+                                >
+                                    {pose && (
+                                        <span class="anim-pop h-[3.5rem] w-[3.5rem] rounded-full border-[0.2rem] border-lien" />
+                                    )}
+                                </div>
+                                <span class="text-xl text-ardoise">
+                                    {joueur.pseudo}
+                                </span>
+                            </div>
+                        );
+                    })}
                 {vue.table.map((image) => {
                     const voix = Object.entries(vue.votes ?? {})
                         .filter(([, autre]) => autre === image)

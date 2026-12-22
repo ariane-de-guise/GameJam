@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Profil } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
-import { Classement } from '../jeux/classement';
-import { pointagesDe } from '../jeux/commun';
+import { Jauge, Lever } from '../jeux/ambiance';
+import { FICHES } from '../jeux/catalogue';
+import { Classement, Pastille } from '../jeux/classement';
 import { useVibrationAMonTour } from '../son';
 import { useSalle } from '../temps-reel';
 import { ReglesCellulaire } from './regles';
@@ -140,14 +141,25 @@ export function Manette({ profil }: { profil: Profil }) {
     if (salle.partie) {
         const jeu = ECRANS_DE_JEU[salle.partie.jeu];
         const { classement } = salle.partie;
+        const nomDuJeu =
+            jeux.find((offert) => offert.id === salle.partie?.jeu)?.nom ??
+            'Partie';
+        const aMoi =
+            !classement && salle.partie.attendus.includes(moi.id ?? '');
         return (
             <main class="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
-                <header class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre bg-surface px-2 py-1">
+                <header
+                    class={`relative flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre px-2 py-1 transition-colors duration-300 ${aMoi ? 'bg-menthe' : 'bg-surface'}`}
+                >
                     <PleinEcran forme="barre" />
                     <p class="min-w-0 flex-1 truncate font-titre text-base font-extrabold">
-                        {jeux.find((offert) => offert.id === salle.partie?.jeu)
-                            ?.nom ?? 'Partie'}
+                        {nomDuJeu}
                     </p>
+                    {aMoi && (
+                        <span class="anim-pouls shrink-0 rounded-full border-2 border-encre bg-surface px-2 text-xs font-bold">
+                            À toi !
+                        </span>
+                    )}
                     <span class="shrink-0 text-xs text-ardoise">
                         {lien === 'ouvert' ? salle.code : 'Reconnexion…'}
                     </span>
@@ -161,17 +173,24 @@ export function Manette({ profil }: { profil: Profil }) {
                     >
                         Menu
                     </button>
+                    <Jauge
+                        resteMs={classement ? null : salle.partie.resteMs}
+                        classe="absolute inset-x-0 -bottom-[5px] z-10 h-[3px]"
+                    />
                 </header>
+                <Lever
+                    key={salle.partie.jeu}
+                    nom={nomDuJeu}
+                    accroche={FICHES[salle.partie.jeu]?.accroche ?? ''}
+                    grand={false}
+                />
                 <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 [&>div]:gap-2 [&>div]:p-3">
                     {classement ? (
                         <Classement
                             joueurs={salle.partie.joueurs}
                             classement={classement}
                             grand={false}
-                            pointages={pointagesDe(
-                                salle.partie.publique,
-                                salle.partie.joueurs,
-                            )}
+                            bilan={salle.partie.bilan}
                             ensemble={
                                 jeu?.ensemble?.(salle.partie.publique) ?? null
                             }
@@ -193,20 +212,31 @@ export function Manette({ profil }: { profil: Profil }) {
                     )}
                     {classement &&
                         (hote ? (
-                            <Bouton
-                                surClic={() => {
-                                    envoyer({ type: 'terminer' });
-                                }}
-                            >
-                                Retour au salon
-                            </Bouton>
+                            <div class="relative z-10 grid grid-cols-2 !gap-2 !p-0">
+                                <Bouton
+                                    surClic={() => {
+                                        envoyer({ type: 'rejouer' });
+                                    }}
+                                >
+                                    ↻ Rejouer
+                                </Bouton>
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        envoyer({ type: 'terminer' });
+                                    }}
+                                >
+                                    Autre jeu
+                                </Bouton>
+                            </div>
                         ) : (
-                            <p class="text-sm text-ardoise">
-                                Le retour aux jeux se fait au téléviseur.
+                            <p class="relative z-10 text-sm text-ardoise">
+                                La suite se décide au téléviseur : rejouer ou
+                                choisir un autre jeu.
                             </p>
                         ))}
                 </div>
-                {alerteVue && !classement && (
+                {alerteVue && (
                     <div class="pointer-events-none absolute inset-x-2 top-12 z-40">
                         <Alerte message={erreur} />
                     </div>
@@ -281,12 +311,19 @@ export function Manette({ profil }: { profil: Profil }) {
                 {salle.joueurs.map((joueur) => (
                     <li
                         key={joueur.id}
-                        class={`flex items-center justify-between gap-3 rounded-xl border-2 border-encre bg-surface px-4 py-3 ${joueur.connecte ? '' : 'opacity-60'}`}
+                        class={`anim-entree flex items-center gap-3 rounded-xl border-2 border-encre bg-surface px-3 py-2 ${joueur.connecte ? '' : 'opacity-60'}`}
                     >
-                        <span class="flex flex-col">
-                            <span class="font-semibold">
+                        <Pastille
+                            joueurs={salle.joueurs}
+                            id={joueur.id}
+                            classe="h-10 w-10 text-lg"
+                        />
+                        <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate font-semibold">
                                 {joueur.pseudo}
                                 {joueur.id === moi.id && ' (toi)'}
+                                {joueur.victoires > 0 &&
+                                    ` ★${String(joueur.victoires)}`}
                             </span>
                             <span class="text-sm text-ardoise">
                                 {joueur.connecte

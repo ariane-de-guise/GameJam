@@ -2,9 +2,11 @@ import { melanger } from './cartes.ts';
 import {
     type Alea,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -206,6 +208,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 12, nom: '12' },
         ],
         defaut: OBJECTIF,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Le premier à 10 points gagne.',
+        reglages: { objectif: 10 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Le premier à 8 points gagne.',
+        reglages: { objectif: 8 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Le premier à 12 points gagne.',
+        reglages: { objectif: 12 },
     },
 ];
 
@@ -1106,6 +1129,7 @@ export const havre = definirJeu<EtatHavre>({
     joueursMin: 3,
     joueursMax: 4,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const terrains = melanger(TERRAINS, alea);
         const jetons = [...JETONS];
@@ -1248,4 +1272,32 @@ export const havre = definirJeu<EtatHavre>({
         }
         return { type: etat.phase === 'lancer' ? 'lancer' : 'finir' };
     },
+    bilan: (etat) => ({
+        lignes: Object.fromEntries(
+            etat.ordre.map((joueur) => {
+                const total = points(etat, joueur);
+                const colonies = possessions(etat.batiments, joueur);
+                const villes = colonies.filter((sommet) =>
+                    etat.villes.includes(sommet),
+                ).length;
+                return [
+                    joueur,
+                    {
+                        points: total,
+                        texte: accorder(total, 'pt'),
+                        detail: [
+                            accorder(colonies.length - villes, 'colonie'),
+                            accorder(villes, 'ville'),
+                            ...(etat.routeLongue === joueur
+                                ? ['plus longue route']
+                                : []),
+                            ...(etat.armee === joueur
+                                ? ['plus grande garde']
+                                : []),
+                        ].join(' · '),
+                    },
+                ];
+            }),
+        ),
+    }),
 });

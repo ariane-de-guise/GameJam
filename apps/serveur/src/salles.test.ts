@@ -23,6 +23,7 @@ interface EtatFactice {
     ordre: string[];
     tour: number;
     fini: boolean;
+    nulle?: boolean;
 }
 
 const jeuFactice = definirJeu<EtatFactice>({
@@ -39,6 +40,9 @@ const jeuFactice = definirJeu<EtatFactice>({
         if (type === 'fin') {
             return { etat: { ...etat, fini: true } };
         }
+        if (type === 'nulle') {
+            return { etat: { ...etat, fini: true, nulle: true } };
+        }
         return type === 'ok'
             ? { etat: { ...etat, tour: (etat.tour + 1) % etat.ordre.length } }
             : { erreur: 'coup_invalide' };
@@ -48,6 +52,12 @@ const jeuFactice = definirJeu<EtatFactice>({
     vuePublique: (etat) => ({ tour: etat.tour }),
     vuePrivee: (_etat, joueurId) => ({ moi: joueurId }),
     coupAutomatique: () => ({ type: 'ok' }),
+    bilan: (etat) => ({
+        lignes: Object.fromEntries(
+            etat.ordre.map((joueur) => [joueur, { points: 1, texte: '1 pt' }]),
+        ),
+        ...(etat.nulle ? { gagnants: [] } : {}),
+    }),
 });
 
 const jeuSansAutomate = definirJeu<EtatFactice>({
@@ -61,6 +71,7 @@ const jeuSansAutomate = definirJeu<EtatFactice>({
     classement: () => null,
     vuePublique: () => null,
     vuePrivee: () => null,
+    bilan: () => ({ lignes: {} }),
 });
 
 interface EtatChrono {
@@ -144,6 +155,7 @@ const jeuChrono = definirJeu<EtatChrono>({
             : null,
     coupAutomatique: (etat, joueurId) =>
         joueurId === etat.ordre[0] ? null : { type: 'autre' },
+    bilan: () => ({ lignes: {} }),
 });
 
 interface Jugement {
@@ -252,6 +264,7 @@ describe('aides', () => {
                 joueursMin: 2,
                 joueursMax: 3,
                 options: [],
+                prereglages: [],
             },
             {
                 id: 'sans-automate',
@@ -259,6 +272,7 @@ describe('aides', () => {
                 joueursMin: 1,
                 joueursMax: 2,
                 options: [],
+                prereglages: [],
             },
             {
                 id: 'chrono',
@@ -276,6 +290,7 @@ describe('aides', () => {
                         defaut: 1,
                     },
                 ],
+                prereglages: [],
             },
         ]);
     });
@@ -322,8 +337,15 @@ describe('rejoindre', () => {
                 pseudo: 'Inès-la-terrible',
                 connecte: true,
                 hote: true,
+                victoires: 0,
             },
-            { id: 'j2', pseudo: 'Leo', connecte: true, hote: false },
+            {
+                id: 'j2',
+                pseudo: 'Leo',
+                connecte: true,
+                hote: false,
+                victoires: 0,
+            },
         ]);
         expect(salles.position('leo')?.role).toBe('joueur');
     });
@@ -363,7 +385,13 @@ describe('rejoindre', () => {
         salles.deconnecter('ines');
         const { salle } = reussite(salles.rejoindre('ines', 'BBBB', 'Nini'));
         expect(vueSalle(salle, 'j1', 0).joueurs).toEqual([
-            { id: 'j1', pseudo: 'Nini', connecte: true, hote: true },
+            {
+                id: 'j1',
+                pseudo: 'Nini',
+                connecte: true,
+                hote: true,
+                victoires: 0,
+            },
         ]);
     });
 
@@ -462,7 +490,13 @@ describe('quitter', () => {
         const { salles } = salon();
         const salle = salles.quitter('ines');
         expect(salle && vueSalle(salle, null, 0).joueurs).toEqual([
-            { id: 'j2', pseudo: 'P-leo', connecte: true, hote: true },
+            {
+                id: 'j2',
+                pseudo: 'P-leo',
+                connecte: true,
+                hote: true,
+                victoires: 0,
+            },
         ]);
         expect(salles.position('ines')).toBeNull();
         expect(salles.quitter('ines')).toBeNull();
@@ -629,6 +663,72 @@ describe('jouer', () => {
         expect(erreurDe(salles.jouer('ines', { type: 'ok' }))).toBe(
             'pas_de_partie',
         );
+    });
+});
+
+describe('rejouer', () => {
+    it('relance le même jeu avec les mêmes réglages une fois la partie finie', () => {
+        const { salles, salle } = salon(['ines', 'leo']);
+        expect(erreurDe(salles.rejouer('inconnu'))).toBe('pas_de_partie');
+        expect(erreurDe(salles.rejouer('tele'))).toBe('pas_de_partie');
+        reussite(salles.lancer('tele', 'factice'));
+        expect(erreurDe(salles.rejouer('leo'))).toBe('reserve_a_l_hote');
+        expect(erreurDe(salles.rejouer('tele'))).toBe('partie_en_cours');
+        reussite(salles.jouer('ines', { type: 'fin' }));
+        expect(vueSalle(salle, null, 0).partie).toMatchObject({
+            classement: ['j1', 'j2'],
+            bilan: { lignes: { j1: { points: 1, texte: '1 pt' } } },
+            reglages: {},
+        });
+        const premiere = salle.partie;
+        reussite(salles.rejouer('ines'));
+        expect(salle.partie).not.toBe(premiere);
+        expect(vueSalle(salle, null, 0).partie).toMatchObject({
+            jeu: 'factice',
+            classement: null,
+            bilan: null,
+        });
+        reussite(salles.jouer('ines', { type: 'fin' }));
+        salles.deconnecter('leo');
+        expect(erreurDe(salles.rejouer('tele'))).toBe('nombre_de_joueurs');
+    });
+
+    it('garde les réglages choisis au premier lancement', () => {
+        const { salles, salle } = salon(['ines']);
+        reussite(salles.lancer('tele', 'chrono', { depart: 3 }));
+        expect(vueSalle(salle, null, 0).partie?.reglages).toEqual({
+            depart: 3,
+        });
+    });
+});
+
+describe('victoires de la soirée', () => {
+    it('compte une victoire au premier du classement, une seule fois', () => {
+        const { salles, salle } = partieLancee();
+        reussite(salles.jouer('ines', { type: 'fin' }));
+        salles.deconnecter('leo');
+        salles.reconnecter('leo');
+        expect(
+            vueSalle(salle, null, 0).joueurs.map((joueur) => joueur.victoires),
+        ).toEqual([1, 0]);
+        reussite(salles.rejouer('tele'));
+        reussite(salles.jouer('ines', { type: 'fin' }));
+        reussite(salles.terminer('tele'));
+        expect(
+            vueSalle(salle, null, 0).joueurs.map((joueur) => joueur.victoires),
+        ).toEqual([2, 0]);
+    });
+
+    it('suit les gagnants que le jeu désigne, et oublie ceux qui partent', () => {
+        const { salles, salle } = partieLancee();
+        reussite(salles.jouer('ines', { type: 'nulle' }));
+        expect(salle.victoires).toEqual({});
+        reussite(salles.rejouer('tele'));
+        reussite(salles.jouer('ines', { type: 'fin' }));
+        expect(salle.victoires).toEqual({ j1: 1 });
+        reussite(salles.terminer('tele'));
+        salles.quitter('ines');
+        expect(salle.victoires).toEqual({});
     });
 });
 

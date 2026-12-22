@@ -4,9 +4,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -39,6 +41,45 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 6, nom: '6' },
         ],
         defaut: OPTIONS,
+    },
+    {
+        id: 'tours',
+        nom: 'Tours par joueur',
+        choix: [
+            { valeur: 0, nom: 'Selon la tablée' },
+            { valeur: 1, nom: '1' },
+            { valeur: 2, nom: '2' },
+            { valeur: 3, nom: '3' },
+        ],
+        defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Quatre nuances au choix, une minute pour poser.',
+        reglages: { pose: 60000, choix: 4, tours: 0 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Un tour chacun, 30 secondes pour poser.',
+        reglages: { pose: 30000, choix: 4, tours: 1 },
+    },
+    {
+        id: 'coloristes',
+        nom: 'Coloristes',
+        description:
+            'Deux nuances seulement au choix du donneur : ça se corse.',
+        reglages: { pose: 60000, choix: 2, tours: 2 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Trois tours chacun, six nuances au choix.',
+        reglages: { pose: 90000, choix: 6, tours: 3 },
     },
 ];
 
@@ -278,6 +319,7 @@ export const nuancier = definirJeu<EtatNuancier>({
     joueursMin: 3,
     joueursMax: 10,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouveauTour(
             {
@@ -285,7 +327,9 @@ export const nuancier = definirJeu<EtatNuancier>({
                 ordre: joueurs,
                 phase: 'indice',
                 tour: 0,
-                tours: joueurs.length * (joueurs.length > 6 ? 1 : 2),
+                tours:
+                    joueurs.length *
+                    (reglages.tours || (joueurs.length > 6 ? 1 : 2)),
                 etape: 1,
                 poses: [],
                 donneur: '',
@@ -339,4 +383,5 @@ export const nuancier = definirJeu<EtatNuancier>({
             : null;
     },
     echeance,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

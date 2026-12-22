@@ -90,6 +90,7 @@ Messages du client, en JSON :
 | `{ "type": "expulser", joueur }`        | hôte, téléviseur | Retire un joueur                          |
 | `{ "type": "lancer", jeu }`             | téléviseur       | Lance une partie du jeu choisi            |
 | `{ "type": "coup", coup }`              | joueur           | Joue un coup, dont la forme dépend du jeu |
+| `{ "type": "rejouer" }`                 | hôte, téléviseur | Relance le même jeu, mêmes réglages       |
 | `{ "type": "terminer" }`                | hôte, téléviseur | Ramène la salle au salon                  |
 | `{ "type": "quitter" }`                 | tous             | Quitte la salle, ou la ferme (téléviseur) |
 | `{ "type": "ping" }`                    | tous             | Garde la connexion ouverte                |

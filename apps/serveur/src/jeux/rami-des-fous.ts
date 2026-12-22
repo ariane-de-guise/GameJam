@@ -7,8 +7,10 @@ import {
 import {
     type Alea,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     lireReglages,
@@ -128,6 +130,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 7, nom: '7' },
         ],
         defaut: OBJECTIF_RAMI,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Sept programmes pour gagner.',
+        reglages: { objectif: 7 },
+    },
+    {
+        id: 'moyen',
+        nom: 'Demi-partie',
+        description: 'Cinq programmes pour gagner.',
+        reglages: { objectif: 5 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Trois programmes pour gagner.',
+        reglages: { objectif: 3 },
     },
 ];
 
@@ -610,6 +633,7 @@ export const ramiDesFous = definirJeu<EtatRami>({
     joueursMin: 2,
     joueursMax: 6,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
 
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         debuterManche(
@@ -704,4 +728,6 @@ export const ramiDesFous = definirJeu<EtatRami>({
             carte: (main[main.length - 1] as CarteRami).id,
         };
     },
+    bilan: (etat) =>
+        bilanDePoints(etat.ordre, etat.reussis, 'programme', 'programmes'),
 });

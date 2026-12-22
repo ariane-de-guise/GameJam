@@ -338,7 +338,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Avant de commencer',
             points: [
-                'L’hôte choisit la longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10).',
+                'La partie classique compte trois mots de 5 lettres. Dans les réglages, le téléviseur peut choisir des mots de 6 ou 7 lettres et 5 ou 10 manches.',
             ],
         },
         {
@@ -700,6 +700,16 @@ export const REGLES: Record<string, Section[]> = {
                 'Sorcière (à partir de 6 joueurs) : tu apprends qui est attaqué. Tu as une potion pour le sauver et une potion pour tuer quelqu’un, une seule fois chacune dans la partie.',
                 'Chasseur (à partir de 7 joueurs) : si tu meurs, tu désignes un joueur qui meurt avec toi.',
                 'Villageois : pas de pouvoir, mais ta voix compte au vote.',
+            ],
+        },
+        {
+            titre: 'Les rôles à ajouter',
+            points: [
+                'Dans les réglages, le téléviseur choisit le nombre de loups et les rôles en jeu. La formule « Grand jeu » les met tous.',
+                'Cupidon : la première nuit, tu unis deux joueurs. Si l’un meurt, l’autre meurt de chagrin. Un loup et un villageois amoureux gagnent ensemble s’ils restent les deux derniers en vie.',
+                'Garde : chaque nuit, tu protèges un joueur des loups, toi compris, mais jamais le même deux nuits de suite.',
+                'Ancien : tu survis à la première attaque des loups.',
+                'On peut aussi garder secret le rôle des morts, et tirer au sort quand le vote finit à égalité.',
             ],
         },
         {
@@ -1081,7 +1091,10 @@ export const REGLES: Record<string, Section[]> = {
 const DEPART = 'Le premier joueur est tiré au sort au lancement de la partie.';
 
 const REGLAGES =
-    'Sur la fiche du jeu, le téléviseur peut changer les réglages avant de lancer (OK fait défiler les choix). Ces règles décrivent la partie classique, celle des réglages de départ.';
+    'Sur la fiche du jeu, le téléviseur choisit une formule toute faite (Classique, Éclair, Marathon…) ou ouvre « Réglages » pour tout régler à la main. Ces règles décrivent la partie classique.';
+
+const FIN =
+    'À la fin, le téléviseur montre le podium et le pointage de chacun. « Rejouer » relance aussitôt le même jeu avec les mêmes réglages, et chaque victoire ajoute une étoile au pseudo du gagnant pour la soirée.';
 
 const PRECISIONS: Record<string, string[]> = {
     'panique-au-chalet': [
@@ -1108,6 +1121,18 @@ const PRECISIONS: Record<string, string[]> = {
     'secoue-lettres': [
         'La grille 4 × 4 utilise seize dés à lettres, chacun une seule fois.',
     ],
+    'sans-pitie': [
+        'En plusieurs manches (réglage), chaque manche rapporte un point par joueur battu, et le gagnant d’une manche commence la suivante. Le total fait le classement.',
+    ],
+    'magnats-du-quartier': [
+        'La partie peut être limitée à 10, 20 ou 30 tours de table (réglage) : à la fin, la plus grosse fortune gagne, en comptant l’argent, les biens à leur prix (moitié prix s’ils sont hypothéqués) et les bâtiments.',
+    ],
+    'serpents-echelles': [
+        'Variantes au choix dans les réglages : gagner en dépassant la case 100, rebondir sur la case 100, un 6 qui ne fait pas rejouer, ou un 6 obligatoire pour quitter la case 1.',
+    ],
+    gribouillis: [
+        'Les réglages fixent le nombre de dessins par joueur et permettent de retirer les lettres dévoilées en cours de route.',
+    ],
 };
 
 export function reglesDe(jeu: string): Section[] {
@@ -1116,6 +1141,7 @@ export function reglesDe(jeu: string): Section[] {
         ...(REGLES[jeu] ?? []),
         ...(precisions ? [{ titre: 'Précisions', points: precisions }] : []),
         { titre: 'Avant de lancer', points: [DEPART, REGLAGES] },
+        { titre: 'À la fin', points: [FIN] },
         { titre: 'Les deux écrans', points: [ECRANS] },
     ];
 }

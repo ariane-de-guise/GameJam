@@ -333,3 +333,51 @@ describe('indice zéro ou illimité', () => {
         });
     });
 });
+
+describe('bilan', () => {
+    it('compte les mots trouvés par chaque équipe', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            gagnante: 1,
+            reveles: reveles(0, 1, 9, 10, 11, 12, 13, 14, 15, 16),
+        });
+        expect(jeu.bilan(fin)).toEqual({
+            lignes: {
+                a: { points: 2, texte: 'Corail', detail: 'guide' },
+                b: { points: 8, texte: 'Azur', detail: 'guide' },
+                c: { points: 2, texte: 'Corail', detail: 'équipier' },
+                d: { points: 8, texte: 'Azur', detail: 'équipier' },
+            },
+            equipes: [
+                {
+                    nom: 'Corail',
+                    joueurs: ['a', 'c'],
+                    texte: '2 mots sur 9',
+                    gagnante: false,
+                },
+                {
+                    nom: 'Azur',
+                    joueurs: ['b', 'd'],
+                    texte: '8 mots sur 8',
+                    gagnante: true,
+                },
+            ],
+            gagnants: ['b', 'd'],
+        });
+    });
+
+    it('pose autant de pièges que le réglage le demande', () => {
+        const lance = jeu.creer(['a', 'b', 'c', 'd'], ALEA_FIXE, {
+            ...lireReglages(jeu.options, null),
+            pieges: 3,
+        }) as EtatFil;
+        const parti = suite(lance, 'a', { type: 'commencer' });
+        expect(parti.cle.filter((couleur) => couleur === PIEGE)).toHaveLength(
+            3,
+        );
+        expect(parti.cle.filter((couleur) => couleur === NEUTRE)).toHaveLength(
+            5,
+        );
+        expect(parti.cle).toHaveLength(CASES);
+    });
+});

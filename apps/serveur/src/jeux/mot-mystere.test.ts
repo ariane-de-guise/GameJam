@@ -87,40 +87,20 @@ describe('indices', () => {
     });
 });
 
-describe('réglages', () => {
-    it("laisse l'hôte choisir la longueur et le nombre de manches", () => {
+describe('lancement', () => {
+    it('commence tout de suite, avec la longueur et les manches réglées', () => {
         const depart = jeu.creer(['a', 'b'], ALEA_FIXE) as EtatMot;
         expect(depart).toMatchObject({
-            phase: 'options',
+            phase: 'devine',
             longueur: 5,
             manches: 3,
+            manche: 1,
         });
-        expect(jeu.attendus(depart)).toEqual(['a']);
-        expect(jeu.echeance?.(depart)).toBeNull();
         expect(jeu.classement(depart)).toBeNull();
-        expect(refus(depart, 'b', { type: 'commencer' })).toBe(
-            'reserve_a_l_hote',
-        );
-        const regler = (longueur: unknown, manches: unknown, type = 'regler') =>
-            refus(depart, 'a', { type, longueur, manches });
-        expect(regler(6, 5, 'tricher')).toBe('coup_invalide');
-        expect(regler(9, 5)).toBe('coup_invalide');
-        expect(regler(6, 4)).toBe('coup_invalide');
-        expect(regler('6', 5)).toBe('coup_invalide');
-
-        const regle = suite(depart, 'a', {
-            type: 'regler',
-            longueur: 7,
-            manches: 10,
-        });
-        expect(regle).toMatchObject({ phase: 'options', longueur: 7 });
-        expect(jeu.vuePublique(regle)).toMatchObject({
-            phase: 'options',
-            hote: 'a',
-            longueur: 7,
-            manches: 10,
-            longueurs: [5, 6, 7],
-            choixManches: [3, 5, 10],
+        expect(jeu.vuePublique(depart)).toMatchObject({
+            phase: 'devine',
+            longueur: 5,
+            manches: 3,
             trouves: [],
             finis: [],
             secret: null,
@@ -128,14 +108,14 @@ describe('réglages', () => {
     });
 
     it('tire un mot courant de la bonne longueur pour chaque manche', () => {
-        const depart = suite(jeu.creer(['a', 'b'], ALEA_FIXE) as EtatMot, 'a', {
-            type: 'regler',
+        const etat = jeu.creer(['a', 'b'], ALEA_FIXE, {
+            ...lireReglages(jeu.options, null),
             longueur: 6,
-            manches: 3,
-        });
-        const etat = suite(depart, 'a', { type: 'commencer' });
+            manches: 10,
+        }) as EtatMot;
         expect(etat.phase).toBe('devine');
         expect(etat.manche).toBe(1);
+        expect(etat.manches).toBe(10);
         expect(etat.secret).toBe(motsCourants(6)[0]);
         expect(etat.essais).toEqual({ a: [], b: [] });
         expect(jeu.attendus(etat)).toEqual(['a', 'b']);
@@ -268,10 +248,7 @@ describe('fin de manche', () => {
 });
 
 describe('coup automatique', () => {
-    it('lance ou abandonne, mais ne quitte jamais la révélation', () => {
-        expect(
-            jeu.coupAutomatique?.(etatDe({ phase: 'options' }), 'a'),
-        ).toEqual({ type: 'commencer' });
+    it('abandonne le mot, mais ne quitte jamais la révélation', () => {
         expect(jeu.coupAutomatique?.(etatDe(), 'a')).toEqual({
             type: 'abandonner',
         });
@@ -296,7 +273,7 @@ describe('réglages de la partie', () => {
     });
 
     it('retient les réglages choisis au lancement', () => {
-        const reglages = { essais: 5, duree: 120000 };
+        const reglages = { essais: 5, duree: 120000, longueur: 5, manches: 3 };
         const etat = jeu.creer(
             ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
             { entier: () => 0 },

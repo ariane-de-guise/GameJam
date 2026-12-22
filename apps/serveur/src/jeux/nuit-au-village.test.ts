@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAIS_VILLAGE,
     DELAI_ROLE_ABSENT_MS,
     type EtatVillage,
     type Mort,
+    REGLAGES,
     composer,
     nuitAuVillage as jeu,
 } from './nuit-au-village.ts';
 
+const DEFAUTS = lireReglages(REGLAGES, null);
 const ALEA_FIXE: Alea = { entier: () => 0 };
 const TEMPS = { type: 'temps' };
 const TOUS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
 function etatDe(surcharge: Partial<EtatVillage> = {}): EtatVillage {
     return {
-        regles: { rythme: 100 },
+        regles: DEFAUTS,
         ordre: TOUS,
         roles: {
             a: 'loup',
@@ -34,6 +36,10 @@ function etatDe(surcharge: Partial<EtatVillage> = {}): EtatVillage {
         victime: null,
         potions: { vie: true, mort: true },
         visions: [],
+        amoureux: [],
+        protege: null,
+        dernierProtege: null,
+        ancienBlesse: false,
         morts: [],
         annonce: [],
         votes: {},
@@ -136,6 +142,9 @@ describe('distribution des rôles', () => {
             visions: [],
             potions: null,
             victime: null,
+            amour: null,
+            couple: [],
+            interdit: null,
         });
         expect(jeu.vuePrivee(etat, 'c')).toMatchObject({
             role: 'voyante',
@@ -499,5 +508,377 @@ describe('rythme', () => {
         expect(jeu.echeance?.(etat)?.delaiMs).toBe(
             (jeu.echeance?.(normal)?.delaiMs as number) * 2,
         );
+    });
+});
+
+describe('choix des rôles', () => {
+    const avec = (reglages: Record<string, number>) => ({
+        ...DEFAUTS,
+        ...reglages,
+    });
+
+    it('compose le village demandé, sans jamais donner la majorité aux loups', () => {
+        expect(composer(6, avec({ loups: 4 }))).toEqual([
+            'loup',
+            'loup',
+            'voyante',
+            'sorciere',
+            'villageois',
+            'villageois',
+        ]);
+        expect(composer(1)).toEqual(['loup']);
+        expect(
+            composer(
+                8,
+                avec({
+                    loups: 1,
+                    voyante: 0,
+                    sorciere: 0,
+                    chasseur: 1,
+                    cupidon: 1,
+                    garde: 1,
+                    ancien: 1,
+                }),
+            ),
+        ).toEqual([
+            'loup',
+            'chasseur',
+            'cupidon',
+            'garde',
+            'ancien',
+            'villageois',
+            'villageois',
+            'villageois',
+        ]);
+        expect(
+            composer(3, avec({ cupidon: 1, garde: 1, ancien: 1, sorciere: 1 })),
+        ).toEqual(['loup', 'voyante', 'sorciere']);
+    });
+
+    it('distribue les rôles choisis au lancement', () => {
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'],
+            ALEA_FIXE,
+            avec({ cupidon: 1, garde: 1 }),
+        ) as EtatVillage;
+        expect(Object.values(etat.roles).sort()).toEqual(
+            ['cupidon', 'garde', 'loup', 'villageois', 'voyante'].sort(),
+        );
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            composition: ['loup', 'voyante', 'cupidon', 'garde', 'villageois'],
+            amoureux: [],
+        });
+    });
+});
+
+describe('Cupidon et les amoureux', () => {
+    const roles: EtatVillage['roles'] = {
+        a: 'loup',
+        b: 'loup',
+        c: 'voyante',
+        d: 'cupidon',
+        e: 'chasseur',
+        f: 'villageois',
+        g: 'villageois',
+    };
+    const unir = (cibles: unknown) => ({ type: 'unir', cibles });
+
+    it('ouvre la première nuit par Cupidon, et seulement la première', () => {
+        const debut = etatDe({
+            roles,
+            phase: 'roles',
+            nuit: 0,
+            prets: sans('g'),
+        });
+        const nuit = suite(debut, 'g', { type: 'pret' });
+        expect(nuit).toMatchObject({ phase: 'cupidon', nuit: 1 });
+        expect(jeu.attendus(nuit)).toEqual(['d']);
+        expect(suite(nuit, ARBITRE, TEMPS).phase).toBe('voyante');
+        expect(
+            suite(etatDe({ roles, phase: 'verdict', nuit: 1 }), 'a', {
+                type: 'suite',
+            }),
+        ).toMatchObject({ phase: 'voyante', nuit: 2 });
+    });
+
+    it('unit deux joueurs vivants et différents', () => {
+        const etat = etatDe({ roles, phase: 'cupidon', vivants: sans('g') });
+        expect(refus(etat, 'd', { type: 'aimer', cibles: ['a', 'f'] })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(etat, 'd', unir('a'))).toBe('coup_invalide');
+        expect(refus(etat, 'd', unir(['a']))).toBe('coup_invalide');
+        expect(refus(etat, 'd', unir(['a', 'a']))).toBe('coup_invalide');
+        expect(refus(etat, 'd', unir(['a', 'g']))).toBe('coup_invalide');
+        const uni = suite(etat, 'd', unir(['a', 'f']));
+        expect(uni).toMatchObject({ phase: 'voyante', amoureux: ['a', 'f'] });
+        expect(jeu.vuePrivee(uni, 'a')).toMatchObject({ amour: 'f' });
+        expect(jeu.vuePrivee(uni, 'f')).toMatchObject({ amour: 'a' });
+        expect(jeu.vuePrivee(uni, 'b')).toMatchObject({ amour: null });
+        expect(jeu.vuePrivee(uni, 'd')).toMatchObject({
+            couple: ['a', 'f'],
+            amour: null,
+        });
+    });
+
+    it('fait mourir de chagrin celui qui reste', () => {
+        const aube = suite(
+            etatDe({
+                roles,
+                phase: 'loups',
+                amoureux: ['f', 'e'],
+                votesLoups: { a: 'f' },
+            }),
+            'b',
+            { type: 'devorer', cible: 'f' },
+        );
+        expect(aube.phase).toBe('aube');
+        expect(aube.annonce).toEqual(['f', 'e']);
+        expect(aube.morts).toEqual([
+            { joueur: 'f', role: 'villageois', cause: 'loups' },
+            { joueur: 'e', role: 'chasseur', cause: 'chagrin' },
+        ]);
+        expect(suite(aube, 'a', { type: 'suite' })).toMatchObject({
+            phase: 'chasseur',
+            tireur: 'e',
+        });
+    });
+
+    it('ne tue pas deux fois un amoureux déjà mort de chagrin', () => {
+        const aube = suite(
+            etatDe({
+                phase: 'sorciere',
+                victime: 'f',
+                amoureux: ['f', 'g'],
+            }),
+            'd',
+            { type: 'potion', sauver: false, poison: 'g' },
+        );
+        expect(aube.morts.map((mort) => mort.cause)).toEqual([
+            'loups',
+            'chagrin',
+        ]);
+        expect(aube.annonce).toEqual(['f', 'g']);
+        expect(aube.potions.mort).toBe(false);
+    });
+
+    it('donne la victoire aux amoureux de camps opposés restés seuls', () => {
+        const fin = suite(
+            etatDe({
+                phase: 'verdict',
+                vivants: ['a', 'f'],
+                amoureux: ['a', 'f'],
+                annonce: [],
+            }),
+            'a',
+            { type: 'suite' },
+        );
+        expect(fin).toMatchObject({ phase: 'fini', gagnants: 'amoureux' });
+        expect(jeu.classement(fin)?.slice(0, 2)).toEqual(['a', 'f']);
+        expect(jeu.bilan(fin)).toMatchObject({
+            titre: 'Les amoureux ont survécu à tout le monde',
+            gagnants: ['a', 'f'],
+            lignes: {
+                a: {
+                    points: null,
+                    texte: 'Loup-garou',
+                    detail: 'en vie · amoureux',
+                },
+                g: { texte: 'Villageois', detail: 'mort' },
+            },
+        });
+        expect(jeu.vuePublique(fin)).toMatchObject({ amoureux: ['a', 'f'] });
+        expect(
+            suite(
+                etatDe({
+                    phase: 'verdict',
+                    vivants: ['f', 'g'],
+                    amoureux: ['f', 'g'],
+                }),
+                'f',
+                { type: 'suite' },
+            ),
+        ).toMatchObject({ phase: 'fini', gagnants: 'village' });
+    });
+});
+
+describe('garde et ancien', () => {
+    const roles: EtatVillage['roles'] = {
+        a: 'loup',
+        b: 'loup',
+        c: 'voyante',
+        d: 'garde',
+        e: 'ancien',
+        f: 'villageois',
+        g: 'villageois',
+    };
+    const proteger = (cible: unknown) => ({ type: 'proteger', cible });
+
+    it('fait passer le garde après la voyante', () => {
+        const etat = etatDe({ roles, phase: 'voyante' });
+        const garde = suite(etat, 'c', { type: 'sonder', cible: 'a' });
+        expect(garde.phase).toBe('garde');
+        expect(jeu.attendus(garde)).toEqual(['d']);
+        expect(suite(etat, ARBITRE, TEMPS).phase).toBe('garde');
+        expect(suite(garde, ARBITRE, TEMPS).phase).toBe('loups');
+    });
+
+    it('protège un joueur des loups, jamais deux nuits de suite', () => {
+        const etat = etatDe({ roles, phase: 'garde', dernierProtege: 'f' });
+        expect(refus(etat, 'd', { type: 'veiller', cible: 'e' })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(etat, 'd', proteger('zzz'))).toBe('coup_invalide');
+        expect(refus(etat, 'd', proteger('f'))).toBe('coup_invalide');
+        expect(jeu.vuePrivee(etat, 'd')).toMatchObject({ interdit: 'f' });
+        const veille = suite(etat, 'd', proteger('g'));
+        expect(veille).toMatchObject({ phase: 'loups', protege: 'g' });
+        const aube = enchainer(veille, [
+            ['a', { type: 'devorer', cible: 'g' }],
+            ['b', { type: 'devorer', cible: 'g' }],
+        ]);
+        expect(aube).toMatchObject({
+            phase: 'aube',
+            annonce: [],
+            victime: null,
+        });
+        const nuitSuivante = enchainer(aube, [
+            ['a', { type: 'suite' }],
+            ['a', { type: 'pret' }],
+            ['b', { type: 'pret' }],
+            ['c', { type: 'pret' }],
+            ['d', { type: 'pret' }],
+            [ARBITRE, TEMPS],
+            [ARBITRE, TEMPS],
+        ]);
+        expect(nuitSuivante).toMatchObject({
+            phase: 'voyante',
+            protege: null,
+            dernierProtege: 'g',
+        });
+    });
+
+    it('garde le rythme de la nuit quand le garde est mort', () => {
+        const etat = etatDe({ roles, phase: 'garde', vivants: sans('d') });
+        expect(jeu.attendus(etat)).toEqual([]);
+        expect(jeu.echeance?.(etat)?.delaiMs).toBe(DELAI_ROLE_ABSENT_MS);
+    });
+
+    it('laisse l’ancien survivre à la première attaque seulement', () => {
+        const attaque = etatDe({
+            roles,
+            phase: 'loups',
+            votesLoups: { a: 'e' },
+        });
+        const aube = suite(attaque, 'b', { type: 'devorer', cible: 'e' });
+        expect(aube).toMatchObject({
+            phase: 'aube',
+            annonce: [],
+            ancienBlesse: true,
+        });
+        expect(aube.vivants).toContain('e');
+        const seconde = suite({ ...attaque, ancienBlesse: true }, 'b', {
+            type: 'devorer',
+            cible: 'e',
+        });
+        expect(seconde.annonce).toEqual(['e']);
+    });
+
+    it('passe du vote des loups à l’aube quand il n’y a pas de sorcière', () => {
+        const etat = etatDe({ roles, phase: 'loups' });
+        expect(suite(etat, ARBITRE, TEMPS)).toMatchObject({
+            phase: 'aube',
+            annonce: [],
+        });
+    });
+
+    it('ouvre la nuit par les loups quand il n’y a ni voyante ni garde', () => {
+        const nuit = suite(
+            etatDe({
+                roles: { ...roles, c: 'villageois', d: 'villageois' },
+                phase: 'roles',
+                nuit: 0,
+                prets: sans('g'),
+            }),
+            'g',
+            { type: 'pret' },
+        );
+        expect(nuit).toMatchObject({ phase: 'loups', nuit: 1 });
+    });
+});
+
+describe('variantes du village', () => {
+    it('garde secret le rôle des morts jusqu’à la fin', () => {
+        const morts = [mort('f', 'loups')];
+        const etat = etatDe({
+            regles: { ...DEFAUTS, revelation: 0 },
+            phase: 'aube',
+            vivants: sans('f'),
+            morts,
+        });
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            morts: [{ joueur: 'f', role: null, cause: 'loups' }],
+        });
+        expect(
+            jeu.vuePublique({ ...etat, phase: 'fini', gagnants: 'village' }),
+        ).toMatchObject({ morts });
+    });
+
+    it('tire au sort en cas d’égalité quand la règle le demande', () => {
+        const etat = etatDe({
+            regles: { ...DEFAUTS, egalite: 1 },
+            phase: 'vote',
+            votes: { a: 'f', b: 'g', c: 'f', d: 'g', e: 'a', f: 'a' },
+        });
+        const tour = jeu.jouer(etat, 'g', voter('b'), { entier: () => 2 });
+        expect('etat' in tour && (tour.etat as EtatVillage).annonce).toEqual([
+            'g',
+        ]);
+    });
+
+    it('règle la durée du débat à part', () => {
+        expect(
+            jeu.echeance?.(
+                etatDe({
+                    regles: { ...DEFAUTS, debat: 300_000, rythme: 50 },
+                    phase: 'debat',
+                }),
+            )?.delaiMs,
+        ).toBe(300_000);
+    });
+});
+
+describe('bilan', () => {
+    it('donne le camp gagnant, le rôle et le sort de chacun', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            gagnants: 'loups',
+            vivants: ['a', 'b', 'f'],
+        });
+        expect(jeu.bilan(fin)).toMatchObject({
+            titre: 'Les loups-garous ont dévoré le village',
+            equipes: [
+                {
+                    nom: 'Village',
+                    joueurs: ['c', 'd', 'e', 'f', 'g'],
+                    texte: '1 en vie sur 5',
+                    gagnante: false,
+                },
+                {
+                    nom: 'Loups-garous',
+                    joueurs: ['a', 'b'],
+                    texte: '2 en vie sur 2',
+                    gagnante: true,
+                },
+            ],
+            gagnants: ['a', 'b'],
+        });
+        expect(
+            jeu.bilan({ ...fin, gagnants: 'village', vivants: ['c'] }),
+        ).toMatchObject({
+            titre: 'Le village a chassé les loups-garous',
+            gagnants: ['c', 'd', 'e', 'f', 'g'],
+            lignes: { c: { texte: 'Voyante', detail: 'en vie' } },
+        });
     });
 });

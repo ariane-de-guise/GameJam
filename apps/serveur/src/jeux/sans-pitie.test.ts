@@ -38,6 +38,8 @@ function etatDe(surcharge: Partial<EtatSP> = {}): EtatSP {
         oubli: null,
         elimines: [],
         gagnant: null,
+        manche: 1,
+        points: { a: 0, b: 0, c: 0 },
         dernier: null,
         ...surcharge,
     };
@@ -488,7 +490,14 @@ describe('fin de partie', () => {
         const sept = k('azur', 'nombre', 7);
         const parSept = suite(
             etatDe({
-                mains: { a: [sept], b: reserve(), c: [k('peche', 'passe')] },
+                ordre: ['a', 'b', 'c', 'd'],
+                points: { a: 0, b: 0, c: 0, d: 0 },
+                mains: {
+                    a: [sept],
+                    b: reserve(),
+                    c: [k('peche', 'passe')],
+                    d: [],
+                },
                 elimines: ['d'],
             }),
             'a',
@@ -496,6 +505,11 @@ describe('fin de partie', () => {
         );
         expect(parSept.gagnant).toBe('a');
         expect(jeu.classement(parSept)).toEqual(['a', 'c', 'b', 'd']);
+        expect(parSept.points).toEqual({ a: 3, c: 2, b: 1, d: 0 });
+        expect(jeu.bilan(parSept).lignes).toMatchObject({
+            a: { points: 3, texte: '3 pts' },
+            d: { points: 0, texte: '0 pt' },
+        });
 
         const defausse = k('azur', 'defausse');
         const parDefausse = suite(
@@ -703,6 +717,11 @@ describe('vues', () => {
             tailles: { a: 2, b: 2, c: 0 },
             elimines: [],
             limite: LIMITE_DE_CARTES,
+            manche: 1,
+            manches: 1,
+            points: { a: 0, b: 0, c: 0 },
+            gagnant: null,
+            rangs: null,
             dernier: null,
         });
         expect(jeu.vuePrivee(etat, 'a')).toEqual({
@@ -777,5 +796,62 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('manches', () => {
+    const TROIS = { ...lireReglages(jeu.options, null), manches: 3 };
+    const derniere = k('azur', 'nombre', 4);
+    const avantLaFin = (surcharge: Partial<EtatSP> = {}) =>
+        etatDe({
+            regles: TROIS,
+            mains: { a: [derniere], b: reserve(), c: [k('peche', 'passe')] },
+            ...surcharge,
+        });
+
+    it('attend un joueur pour lancer la manche suivante', () => {
+        const fin = suite(avantLaFin(), 'a', jouer(derniere));
+        expect(fin.gagnant).toBe('a');
+        expect(fin.points).toEqual({ a: 2, c: 1, b: 0 });
+        expect(jeu.classement(fin)).toBeNull();
+        expect(jeu.attendus(fin)).toEqual(['a', 'b', 'c']);
+        expect(jeu.coupAutomatique?.(fin, 'b')).toBeNull();
+        expect(jeu.vuePublique(fin)).toMatchObject({
+            manche: 1,
+            manches: 3,
+            gagnant: 'a',
+            rangs: ['a', 'c', 'b'],
+        });
+        expect(refus(fin, 'b', { type: 'piocher' })).toBe('coup_invalide');
+
+        const suivante = suite(fin, 'c', { type: 'suite' });
+        expect(suivante).toMatchObject({
+            manche: 2,
+            gagnant: null,
+            tour: 'a',
+            points: { a: 2, c: 1, b: 0 },
+            elimines: [],
+            actifs: ['a', 'b', 'c'],
+        });
+        expect(suivante.mains.b).toHaveLength(7);
+        expect(jeu.attendus(suivante)).toEqual(['a']);
+    });
+
+    it('classe au total des points après la dernière manche', () => {
+        const fin = suite(
+            avantLaFin({ manche: 3, points: { a: 0, b: 4, c: 2 } }),
+            'a',
+            jouer(derniere),
+        );
+        expect(fin.points).toEqual({ a: 2, b: 4, c: 3 });
+        expect(jeu.classement(fin)).toEqual(['b', 'c', 'a']);
+        expect(jeu.attendus(fin)).toEqual([]);
+        expect(refus(fin, 'a', { type: 'suite' })).toBe('partie_terminee');
+        const egalite = suite(
+            avantLaFin({ manche: 3, points: { a: 0, b: 2, c: 1 } }),
+            'a',
+            jouer(derniere),
+        );
+        expect(jeu.classement(egalite)).toEqual(['a', 'c', 'b']);
     });
 });

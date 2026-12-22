@@ -5,9 +5,11 @@ import {
     type DemandeArbitrage,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -75,6 +77,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 45000, nom: '45 s' },
         ],
         defaut: DELAI_TOUR_MS,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: '8 cartes, 3 manches à gagner, 20 secondes par tour.',
+        reglages: { main: 8, manches: 3, duree: 20000 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une seule manche de 5 cartes.',
+        reglages: { main: 5, manches: 1, duree: 20000 },
+    },
+    {
+        id: 'tranquille',
+        nom: 'Tranquille',
+        description: '45 secondes pour trouver son mot.',
+        reglages: { main: 7, manches: 2, duree: 45000 },
     },
 ];
 
@@ -731,6 +754,7 @@ export const abeceChoc = definirJeu<EtatAbece>({
     joueursMin: 2,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         distribuer(
             {
@@ -776,4 +800,6 @@ export const abeceChoc = definirJeu<EtatAbece>({
     coupAutomatique,
     echeance,
     arbitrage,
+    bilan: (etat) =>
+        bilanDePoints(etat.ordre, etat.gagnees, 'manche', 'manches'),
 });

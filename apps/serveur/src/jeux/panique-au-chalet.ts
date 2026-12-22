@@ -2,8 +2,10 @@ import { melanger } from './cartes.ts';
 import {
     type Alea,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     lireReglages,
@@ -84,6 +86,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 3, nom: 'Trois dés' },
         ],
         defaut: 2,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Deux dés pour se déplacer.',
+        reglages: { des: 2 },
+    },
+    {
+        id: 'a-pas-de-loup',
+        nom: 'À pas de loup',
+        description: 'Un seul dé : chaque pièce se mérite.',
+        reglages: { des: 1 },
+    },
+    {
+        id: 'au-pas-de-course',
+        nom: 'Au pas de course',
+        description: 'Trois dés : on traverse le chalet d’un trait.',
+        reglages: { des: 3 },
     },
 ];
 
@@ -406,6 +429,7 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
     joueursMin: 3,
     joueursMax: 6,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const [suspect, ...suspects] = melanger(SUSPECTS, alea);
         const [arme, ...armes] = melanger(ARMES, alea);
@@ -528,4 +552,30 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
             ? { type: 'supposer', suspect: SUSPECTS[0], arme: ARMES[0] }
             : { type: 'finir' };
     },
+    bilan: (etat) => ({
+        titre:
+            etat.gagnant === null
+                ? 'Personne n’a trouvé : le coupable court toujours'
+                : 'L’énigme est résolue',
+        lignes: Object.fromEntries(
+            etat.ordre.map((joueur) => {
+                const indices = (etat.vues[joueur] as unknown[]).length;
+                let texte = 'N’a pas accusé';
+                if (joueur === etat.gagnant) {
+                    texte = 'A trouvé la solution';
+                } else if (etat.elimines.includes(joueur)) {
+                    texte = 'Fausse accusation';
+                }
+                return [
+                    joueur,
+                    {
+                        points: null,
+                        texte,
+                        detail: `${accorder(indices, 'carte vue', 'cartes vues')} chez les autres`,
+                    },
+                ];
+            }),
+        ),
+        gagnants: etat.gagnant === null ? [] : [etat.gagnant],
+    }),
 });

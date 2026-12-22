@@ -12,6 +12,7 @@ import {
     interets,
     loyer,
     magnatsDuQuartier as jeu,
+    fortune,
 } from './magnats-du-quartier.ts';
 
 function des(...faces: number[]): Alea {
@@ -53,6 +54,7 @@ function etatDe(surcharge: Partial<EtatMagnats> = {}): EtatMagnats {
         faillis: [],
         exemptes: [],
         aVendre: [],
+        passes: 0,
         journal: [],
         ...surcharge,
     };
@@ -1419,5 +1421,56 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('partie à durée limitée', () => {
+    const DIX = { ...lireReglages(jeu.options, null), duree: 10 };
+
+    it('s’arrête après le nombre de tours de table choisi', () => {
+        const avant = etatDe({ regles: DIX, phase: 'fin', passes: 28 });
+        const encore = suite(avant, 'a', { type: 'finir' });
+        expect(encore).toMatchObject({
+            phase: 'lancer',
+            tour: 'b',
+            passes: 29,
+        });
+        const fin = suite({ ...encore, phase: 'fin' }, 'b', { type: 'finir' });
+        expect(fin).toMatchObject({ phase: 'fini', passes: 30 });
+        expect(jeu.attendus(fin)).toEqual([]);
+        expect(
+            suite(etatDe({ phase: 'fin', passes: 500 }), 'a', { type: 'finir' })
+                .phase,
+        ).toBe('lancer');
+    });
+
+    it('classe alors les joueurs par fortune', () => {
+        const fin = etatDe({
+            regles: DIX,
+            phase: 'fini',
+            argent: { a: 100, b: 900, c: 0 },
+            proprietaires: { 1: 'a', 3: 'a', 6: 'a', 5: 'b' },
+            niveaux: { 1: 2 },
+            hypotheques: [6],
+            faillis: ['c'],
+        });
+        expect(fortune(fin, 'a')).toBe(100 + 60 + 60 + 50 + 2 * 50);
+        expect(fortune(fin, 'b')).toBe(1100);
+        expect(jeu.classement(fin)).toEqual(['b', 'a', 'c']);
+        expect(jeu.bilan(fin)).toEqual({
+            lignes: {
+                a: {
+                    points: 370,
+                    texte: '370 $',
+                    detail: '100 $ en poche · 3 biens',
+                },
+                b: {
+                    points: 1100,
+                    texte: '1100 $',
+                    detail: '900 $ en poche · 1 bien',
+                },
+                c: { points: 0, texte: '0 $', detail: 'en faillite' },
+            },
+        });
     });
 });

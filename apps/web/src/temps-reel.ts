@@ -5,12 +5,31 @@ export interface JoueurVu {
     pseudo: string;
     connecte: boolean;
     hote: boolean;
+    victoires: number;
 }
 
 export interface Participant {
     id: string;
     pseudo: string;
     connecte: boolean;
+}
+
+export interface LigneBilan {
+    points: number | null;
+    texte: string;
+    detail?: string;
+}
+
+export interface Bilan {
+    lignes: Record<string, LigneBilan>;
+    titre?: string;
+    equipes?: {
+        nom: string;
+        joueurs: string[];
+        texte: string;
+        gagnante: boolean;
+    }[];
+    faits?: string[];
 }
 
 export interface PartieVue {
@@ -20,6 +39,8 @@ export interface PartieVue {
     privee: unknown;
     attendus: string[];
     classement: string[] | null;
+    bilan: Bilan | null;
+    reglages: Record<string, number>;
     resteMs: number | null;
 }
 
@@ -38,12 +59,20 @@ export interface OptionJeu {
     defaut: number;
 }
 
+export interface Prereglage {
+    id: string;
+    nom: string;
+    description: string;
+    reglages: Record<string, number>;
+}
+
 export interface JeuOffert {
     id: string;
     nom: string;
     joueursMin: number;
     joueursMax: number;
     options?: OptionJeu[];
+    prereglages?: Prereglage[];
 }
 
 export type SalleEnPartie = SalleVue & { partie: PartieVue };

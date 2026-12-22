@@ -2,9 +2,11 @@ import { type Carte, COULEURS, creerPaquet, melanger } from './cartes.ts';
 import {
     type Alea,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -43,6 +45,28 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 10, nom: '10 mains' },
         ],
         defaut: MAINS_PAR_NIVEAU,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: '1000 jetons, blindes doublées toutes les 5 mains.',
+        reglages: { jetons: 1000, niveau: 5 },
+    },
+    {
+        id: 'turbo',
+        nom: 'Turbo',
+        description:
+            '500 jetons et des blindes qui doublent toutes les 3 mains.',
+        reglages: { jetons: 500, niveau: 3 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: '2000 jetons, blindes doublées toutes les 10 mains.',
+        reglages: { jetons: 2000, niveau: 10 },
     },
 ];
 
@@ -487,6 +511,7 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
     joueursMin: 2,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         donner(
             {
@@ -554,4 +579,5 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
                     : 'suivre',
         };
     },
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.jetons, 'jeton', 'jetons'),
 });

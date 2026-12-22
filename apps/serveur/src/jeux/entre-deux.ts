@@ -4,9 +4,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -46,6 +48,27 @@ export const REGLAGES: OptionJeu[] = [
     },
 ];
 
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Première équipe à 10 points.',
+        reglages: { points: 10, reglage: 120000 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: '7 points et une minute pour le curseur.',
+        reglages: { points: 7, reglage: 60000 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: '15 points, trois minutes pour débattre.',
+        reglages: { points: 15, reglage: 180000 },
+    },
+];
+
 export interface EtatEntreDeux {
     regles: Reglages;
     ordre: string[];
@@ -65,6 +88,8 @@ export interface EtatEntreDeux {
     gains: number[];
     cartes: number;
 }
+
+const NOMS_EQUIPES = ['Corail', 'Azur'];
 
 function ensemble(etat: Pick<EtatEntreDeux, 'ordre'>): boolean {
     return etat.ordre.length < JOUEURS_PAR_EQUIPES;
@@ -324,6 +349,7 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
     joueursMin: 2,
     joueursMax: 12,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const depart: EtatEntreDeux = {
             regles: reglages,
@@ -406,4 +432,38 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
         return etat.phase === 'indice' ? { type: 'passer' } : null;
     },
     echeance,
+    bilan: (etat) => {
+        const seuls = ensemble(etat);
+        const gagnante =
+            (etat.scores[0] as number) > (etat.scores[1] as number) ? 0 : 1;
+        const pointsDe = (equipe: number) => etat.scores[equipe] as number;
+        return {
+            lignes: Object.fromEntries(
+                etat.ordre.map((joueur) => {
+                    const equipe = seuls ? 0 : (etat.equipes[joueur] as number);
+                    return [
+                        joueur,
+                        {
+                            points: pointsDe(equipe),
+                            texte: accorder(pointsDe(equipe), 'pt'),
+                            ...(seuls
+                                ? {}
+                                : { detail: NOMS_EQUIPES[equipe] as string }),
+                        },
+                    ];
+                }),
+            ),
+            ...(seuls
+                ? { gagnants: [] }
+                : {
+                      equipes: [0, 1].map((equipe) => ({
+                          nom: NOMS_EQUIPES[equipe] as string,
+                          joueurs: membres(etat, equipe),
+                          texte: accorder(pointsDe(equipe), 'pt'),
+                          gagnante: gagnante === equipe,
+                      })),
+                      gagnants: membres(etat, gagnante),
+                  }),
+        };
+    },
 });

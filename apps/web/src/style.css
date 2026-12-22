@@ -64,3 +64,195 @@
         --color-ombre: #6f8fe0;
     }
 }
+
+@layer base {
+    body {
+        background-attachment: fixed;
+        background-image:
+            radial-gradient(
+                70rem 34rem at 0% -10%,
+                rgb(158 216 255 / 0.55),
+                transparent 65%
+            ),
+            radial-gradient(
+                60rem 30rem at 100% 0%,
+                rgb(196 181 253 / 0.45),
+                transparent 65%
+            ),
+            radial-gradient(
+                70rem 34rem at 50% 115%,
+                rgb(110 231 197 / 0.35),
+                transparent 65%
+            );
+    }
+
+    .dark body {
+        background-image:
+            radial-gradient(
+                70rem 34rem at 0% -10%,
+                rgb(23 73 110 / 0.6),
+                transparent 65%
+            ),
+            radial-gradient(
+                60rem 30rem at 100% 0%,
+                rgb(60 47 112 / 0.55),
+                transparent 65%
+            ),
+            radial-gradient(
+                70rem 34rem at 50% 115%,
+                rgb(15 91 75 / 0.4),
+                transparent 65%
+            );
+    }
+
+    button,
+    [data-nav] {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@keyframes entree {
+    from {
+        opacity: 0;
+        transform: translateY(0.9rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fondu {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+    60% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes glisse {
+    from {
+        opacity: 0;
+        transform: translateX(2.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes confetti {
+    0% {
+        opacity: 0;
+        transform: translateY(-10vh) rotate(0deg);
+    }
+    10% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.9;
+        transform: translateY(110vh) rotate(720deg);
+    }
+}
+
+@keyframes pouls {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.06);
+    }
+}
+
+@keyframes secousse {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-0.35rem);
+    }
+    75% {
+        transform: translateX(0.35rem);
+    }
+}
+
+@keyframes jauge {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes lever {
+    0%,
+    75% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@utility anim-lever {
+    animation: lever 2.4s ease-in both;
+}
+
+@utility anim-entree {
+    animation: entree 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility anim-fondu {
+    animation: fondu 0.3s ease-out both;
+}
+
+@utility anim-pop {
+    animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@utility anim-glisse {
+    animation: glisse 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility anim-confetti {
+    animation: confetti 3.5s linear infinite both;
+    will-change: transform;
+}
+
+@utility anim-pouls {
+    animation: pouls 1.4s ease-in-out infinite;
+}
+
+@utility anim-secousse {
+    animation: secousse 0.25s ease-in-out 2;
+}

@@ -38,12 +38,71 @@ export interface OptionJeu {
 
 export type Reglages = Record<string, number>;
 
+export interface Prereglage {
+    id: string;
+    nom: string;
+    description: string;
+    reglages: Reglages;
+}
+
+export interface LigneBilan {
+    points: number | null;
+    texte: string;
+    detail?: string;
+}
+
+export interface EquipeBilan {
+    nom: string;
+    joueurs: string[];
+    texte: string;
+    gagnante: boolean;
+}
+
+export interface Bilan {
+    lignes: Record<string, LigneBilan>;
+    titre?: string;
+    equipes?: EquipeBilan[];
+    faits?: string[];
+    gagnants?: string[];
+}
+
+export function accorder(
+    nombre: number,
+    singulier: string,
+    pluriel = `${singulier}s`,
+): string {
+    return `${String(nombre)} ${Math.abs(nombre) > 1 ? pluriel : singulier}`;
+}
+
+export function bilanDePoints(
+    joueurs: string[],
+    points: Record<string, number>,
+    singulier = 'pt',
+    pluriel = 'pts',
+): Bilan {
+    return {
+        lignes: Object.fromEntries(
+            joueurs.map((joueur) => {
+                const valeur = points[joueur] as number;
+                return [
+                    joueur,
+                    {
+                        points: valeur,
+                        texte: accorder(valeur, singulier, pluriel),
+                    },
+                ];
+            }),
+        ),
+    };
+}
+
 export interface DefinitionJeu<Etat> {
     id: string;
     nom: string;
     joueursMin: number;
     joueursMax: number;
     options?: OptionJeu[];
+    prereglages?: Prereglage[];
     creer: (joueurs: string[], alea: Alea, reglages?: Reglages) => Etat;
     jouer: (
         etat: Etat,
@@ -58,6 +117,7 @@ export interface DefinitionJeu<Etat> {
     coupAutomatique?: (etat: Etat, joueurId: string) => unknown;
     echeance?: (etat: Etat) => Echeance | null;
     arbitrage?: (etat: Etat) => DemandeArbitrage | null;
+    bilan: (etat: Etat) => Bilan;
 }
 
 export type Jeu = DefinitionJeu<unknown>;

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { type Profil, api } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
-import { Classement } from '../jeux/classement';
-import { pointagesDe } from '../jeux/commun';
+import { Jauge, Lever } from '../jeux/ambiance';
+import { Classement, Pastille } from '../jeux/classement';
 import { CodeQr } from '../qr';
 import { FICHES } from '../jeux/catalogue';
 import {
@@ -22,7 +22,6 @@ import {
 import type { ModeRegles } from './regles';
 
 const DELAI_SONDAGE_MS = 2000;
-const COULEURS = ['bg-azur', 'bg-menthe', 'bg-lavande', 'bg-peche'];
 
 function formater(code: string): string {
     return `${code.slice(0, 3)}-${code.slice(3)}`;
@@ -138,14 +137,24 @@ function Jumelage({
 function Partie({
     salle,
     nom,
+    erreur,
     surRetour,
+    surRejouer,
 }: {
     salle: SalleEnPartie;
     nom: string;
+    erreur: string;
     surRetour: () => void;
+    surRejouer: () => void;
 }) {
     const jeu = ECRANS_DE_JEU[salle.partie.jeu];
     const { classement } = salle.partie;
+    const manche = useRef(0);
+    const finie = useRef(false);
+    if (finie.current && classement === null) {
+        manche.current += 1;
+    }
+    finie.current = classement !== null;
     useEffetsDePartie(
         salle.partie.publique,
         FICHES[salle.partie.jeu]?.categorie ?? 'ambiance',
@@ -154,33 +163,56 @@ function Partie({
     );
     return (
         <main class="flex h-dvh flex-col gap-6 overflow-hidden p-8">
-            <header class="flex items-baseline justify-between gap-8">
+            <header class="relative flex items-baseline justify-between gap-8">
                 <h1 class="font-titre text-5xl font-extrabold">{nom}</h1>
-                <span class="text-2xl text-ardoise">Salle {salle.code}</span>
+                <span class="rounded-full border-[0.12rem] border-brume px-[0.9rem] py-[0.1rem] text-xl text-ardoise">
+                    Salle {salle.code}
+                </span>
+                <Jauge
+                    resteMs={classement ? null : salle.partie.resteMs}
+                    classe="absolute inset-x-0 -bottom-[0.9rem] h-[0.3rem]"
+                />
             </header>
+            <Lever
+                key={manche.current}
+                nom={nom}
+                accroche={FICHES[salle.partie.jeu]?.accroche ?? ''}
+                grand
+            />
             {classement ? (
                 <div
                     data-portee
-                    class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8"
+                    class="mx-auto flex min-h-0 w-full max-w-[62rem] flex-1 flex-col justify-center gap-[1.4rem]"
                 >
-                    <p class="font-main text-6xl text-lien">
-                        la partie est finie
-                    </p>
                     <Classement
                         joueurs={salle.partie.joueurs}
                         classement={classement}
+                        bilan={salle.partie.bilan}
                         grand
-                        pointages={pointagesDe(
-                            salle.partie.publique,
-                            salle.partie.joueurs,
-                        )}
                         ensemble={
                             jeu?.ensemble?.(salle.partie.publique) ?? null
                         }
                     />
-                    <BoutonTele principal nom="retour" surClic={surRetour}>
-                        Retour aux jeux
-                    </BoutonTele>
+                    <div class="relative z-10 grid grid-cols-2 gap-[0.8rem]">
+                        <BoutonTele
+                            principal
+                            nom="rejouer"
+                            surClic={surRejouer}
+                        >
+                            ↻ Rejouer avec les mêmes réglages
+                        </BoutonTele>
+                        <BoutonTele nom="retour" surClic={surRetour}>
+                            Choisir un autre jeu
+                        </BoutonTele>
+                    </div>
+                    {erreur && (
+                        <p
+                            role="alert"
+                            class="relative z-10 text-2xl text-[#ffd3a8]"
+                        >
+                            {erreur}
+                        </p>
+                    )}
                 </div>
             ) : jeu ? (
                 <jeu.Ecran salle={salle} />
@@ -223,7 +255,7 @@ function Salon({ profil }: { profil: Profil }) {
     useEffect(() => {
         if (fini) {
             document
-                .querySelector<HTMLElement>('[data-bouton="retour"]')
+                .querySelector<HTMLElement>('[data-bouton="rejouer"]')
                 ?.focus();
         }
     }, [fini]);
@@ -274,8 +306,12 @@ function Salon({ profil }: { profil: Profil }) {
                         jeux.find((jeu) => jeu.id === salle.partie?.jeu)?.nom ??
                         'GameJam'
                     }
+                    erreur={erreur}
                     surRetour={() => {
                         envoyer({ type: 'terminer' });
+                    }}
+                    surRejouer={() => {
+                        envoyer({ type: 'rejouer' });
                     }}
                 />
                 {arret && (
@@ -317,12 +353,25 @@ function Salon({ profil }: { profil: Profil }) {
                             class="flex flex-wrap gap-[0.5rem]"
                             aria-label="Joueurs"
                         >
-                            {salle.joueurs.map((joueur, rang) => (
+                            {salle.joueurs.map((joueur) => (
                                 <li
                                     key={joueur.id}
-                                    class={`rounded-full border-[0.12rem] border-encre px-[0.9rem] py-[0.15rem] text-xl font-semibold text-[#0b1220] ${COULEURS[rang % COULEURS.length] ?? ''} ${joueur.connecte ? '' : 'opacity-50'}`}
+                                    class={`anim-pop flex items-center gap-[0.5rem] rounded-full border-[0.12rem] border-encre bg-surface py-[0.2rem] pr-[0.9rem] pl-[0.25rem] text-xl font-semibold ${joueur.connecte ? '' : 'opacity-50'}`}
                                 >
+                                    <Pastille
+                                        joueurs={salle.joueurs}
+                                        id={joueur.id}
+                                        classe="h-[1.9rem] w-[1.9rem] text-lg"
+                                    />
                                     {joueur.pseudo}
+                                    {joueur.victoires > 0 && (
+                                        <span
+                                            class="text-[#f2d94a]"
+                                            aria-label={`${String(joueur.victoires)} victoires ce soir`}
+                                        >
+                                            ★{joueur.victoires}
+                                        </span>
+                                    )}
                                 </li>
                             ))}
                         </ul>
@@ -337,7 +386,7 @@ function Salon({ profil }: { profil: Profil }) {
                         }}
                         class="rounded-[0.8rem] border-[0.12rem] border-encre bg-surface px-[1rem] py-[0.5rem] text-lg font-semibold text-encre outline-offset-[0.2rem] focus:outline-[0.3rem] focus:outline-lien"
                     >
-                        Téléviseur de {profil.pseudo}
+                        ⚙ Téléviseur de {profil.pseudo}
                     </button>
                     <div class="flex flex-col items-end">
                         <span class="text-lg text-ardoise">

@@ -480,3 +480,46 @@ describe('réglage des dés', () => {
         ).toEqual({ des: 2 });
     });
 });
+
+describe('bilan', () => {
+    it('dit qui a trouvé, qui s’est trompé et ce que chacun a vu', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            gagnant: 'a',
+            elimines: ['b'],
+            vues: {
+                a: [
+                    { carte: 's0', par: 'b' },
+                    { carte: 'a0', par: 'c' },
+                ],
+                b: [{ carte: 's5', par: 'a' }],
+                c: [],
+            },
+        });
+        expect(jeu.bilan(fin)).toEqual({
+            titre: 'L’énigme est résolue',
+            lignes: {
+                a: {
+                    points: null,
+                    texte: 'A trouvé la solution',
+                    detail: '2 cartes vues chez les autres',
+                },
+                b: {
+                    points: null,
+                    texte: 'Fausse accusation',
+                    detail: '1 carte vue chez les autres',
+                },
+                c: {
+                    points: null,
+                    texte: 'N’a pas accusé',
+                    detail: '0 carte vue chez les autres',
+                },
+            },
+            gagnants: ['a'],
+        });
+        expect(jeu.bilan({ ...fin, gagnant: null })).toMatchObject({
+            titre: 'Personne n’a trouvé : le coupable court toujours',
+            gagnants: [],
+        });
+    });
+});

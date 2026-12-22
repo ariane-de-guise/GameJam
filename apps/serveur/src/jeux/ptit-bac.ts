@@ -6,9 +6,11 @@ import {
     type DemandeArbitrage,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -54,6 +56,33 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 12, nom: '12' },
         ],
         defaut: CATEGORIES_PAR_MANCHE,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Trois manches, douze catégories, 3 minutes.',
+        reglages: { manches: 3, duree: 180000, categories: 12 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une manche de six catégories en 2 minutes.',
+        reglages: { manches: 1, duree: 120000, categories: 6 },
+    },
+    {
+        id: 'moyen',
+        nom: 'Demi-bac',
+        description: 'Trois manches de neuf catégories en 2 minutes.',
+        reglages: { manches: 3, duree: 120000, categories: 9 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Cinq manches, douze catégories, 5 minutes.',
+        reglages: { manches: 5, duree: 300000, categories: 12 },
     },
 ];
 
@@ -459,6 +488,7 @@ export const ptitBac = definirJeu<EtatBac>({
     joueursMin: 2,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouvelleManche(
             {
@@ -541,4 +571,5 @@ export const ptitBac = definirJeu<EtatBac>({
     },
     echeance,
     arbitrage,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

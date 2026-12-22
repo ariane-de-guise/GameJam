@@ -3,8 +3,10 @@ import { melanger } from './cartes.ts';
 import {
     type Alea,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     lireReglages,
@@ -44,6 +46,21 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 1, nom: 'Tour perdu' },
         ],
         defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Un mot refusé ne coûte rien : on réessaie.',
+        reglages: { refus: 0 },
+    },
+    {
+        id: 'strict',
+        nom: 'Strict',
+        description: 'Un mot refusé fait perdre son tour.',
+        reglages: { refus: 1 },
     },
 ];
 
@@ -438,6 +455,7 @@ export const tuilesEtLettres = definirJeu<EtatTuiles>({
     joueursMin: 2,
     joueursMax: 4,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const sac = melanger(creerSac(), alea);
         return {
@@ -488,4 +506,5 @@ export const tuilesEtLettres = definirJeu<EtatTuiles>({
     }),
     vuePrivee: (etat, joueur) => ({ chevalet: etat.chevalets[joueur] ?? [] }),
     coupAutomatique: () => ({ type: 'passer' }),
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.scores),
 });

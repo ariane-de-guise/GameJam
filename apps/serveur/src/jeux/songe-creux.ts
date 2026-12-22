@@ -4,9 +4,11 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -41,6 +43,27 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 7, nom: '7' },
         ],
         defaut: MAIN_SONGE,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: '30 points pour gagner, six images en main.',
+        reglages: { points: 30, main: 6 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: '20 points pour gagner.',
+        reglages: { points: 20, main: 6 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: '40 points et sept images en main.',
+        reglages: { points: 40, main: 7 },
     },
 ];
 
@@ -333,6 +356,7 @@ export const songeCreux = definirJeu<EtatSonge>({
     joueursMin: 3,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const main = (reglages.main as number) + (joueurs.length === 3 ? 1 : 0);
         const paquet = melanger(
@@ -403,4 +427,5 @@ export const songeCreux = definirJeu<EtatSonge>({
         seconde: etat.seconds[joueur] ?? null,
     }),
     echeance,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

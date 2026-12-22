@@ -424,3 +424,53 @@ describe('sans équipes, à deux ou trois', () => {
         expect(jeu.classement(fin)).toEqual(['a', 'b', 'c']);
     });
 });
+
+describe('bilan', () => {
+    it('donne le score des deux équipes', () => {
+        expect(jeu.bilan(etatDe({ phase: 'fini', scores: [10, 7] }))).toEqual({
+            lignes: {
+                a: { points: 10, texte: '10 pts', detail: 'Corail' },
+                b: { points: 7, texte: '7 pts', detail: 'Azur' },
+                c: { points: 10, texte: '10 pts', detail: 'Corail' },
+                d: { points: 7, texte: '7 pts', detail: 'Azur' },
+            },
+            equipes: [
+                {
+                    nom: 'Corail',
+                    joueurs: ['a', 'c'],
+                    texte: '10 pts',
+                    gagnante: true,
+                },
+                {
+                    nom: 'Azur',
+                    joueurs: ['b', 'd'],
+                    texte: '7 pts',
+                    gagnante: false,
+                },
+            ],
+            gagnants: ['a', 'c'],
+        });
+        expect(
+            jeu.bilan(etatDe({ phase: 'fini', scores: [3, 11] })).gagnants,
+        ).toEqual(['b', 'd']);
+    });
+
+    it('donne le total commun quand on joue tous ensemble', () => {
+        expect(
+            jeu.bilan(
+                etatDe({
+                    ordre: ['a', 'b'],
+                    equipes: {},
+                    phase: 'fini',
+                    scores: [14, 0],
+                }),
+            ),
+        ).toEqual({
+            lignes: {
+                a: { points: 14, texte: '14 pts' },
+                b: { points: 14, texte: '14 pts' },
+            },
+            gagnants: [],
+        });
+    });
+});

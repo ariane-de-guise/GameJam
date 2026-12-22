@@ -1,8 +1,10 @@
 import { melanger } from './cartes.ts';
 import {
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     lireReglages,
@@ -36,6 +38,22 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 1, nom: 'Château au centre +10, domaine complet +5' },
         ],
         defaut: 0,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Territoires et couronnes, rien de plus.',
+        reglages: { primes: 0 },
+    },
+    {
+        id: 'primes',
+        nom: 'Avec primes',
+        description:
+            '10 points pour un château au centre, 5 pour un domaine complet.',
+        reglages: { primes: 1 },
     },
 ];
 
@@ -401,6 +419,7 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
     joueursMin: 2,
     joueursMax: 4,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const rois = melanger(
             joueurs.length === 2 ? [...joueurs, ...joueurs] : joueurs,
@@ -480,5 +499,25 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
             dominoDe((etat.aPoser[etat.rang] as Reserve).domino),
         );
         return pose ? { type: 'poser', ...pose } : { type: 'defausser' };
+    },
+    bilan: (etat) => {
+        const points = scores(etat);
+        return {
+            lignes: Object.fromEntries(
+                etat.ordre.map((joueur) => {
+                    const { territoire, couronnes } = bilan(
+                        etat.domaines[joueur] as Domaine,
+                    );
+                    return [
+                        joueur,
+                        {
+                            points: points[joueur] as number,
+                            texte: accorder(points[joueur] as number, 'pt'),
+                            detail: `plus grand territoire : ${accorder(territoire, 'case')} · ${accorder(couronnes, 'couronne')}`,
+                        },
+                    ];
+                }),
+            ),
+        };
     },
 });
