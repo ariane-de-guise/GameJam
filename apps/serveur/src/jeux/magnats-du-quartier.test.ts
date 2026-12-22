@@ -1522,6 +1522,20 @@ describe('partie à durée limitée', () => {
         ).toBe('lancer');
     });
 
+    it('compte les tours de table des joueurs encore en jeu', () => {
+        const avant = etatDe({
+            regles: DIX,
+            phase: 'fin',
+            passes: 27,
+            faillis: ['c'],
+        });
+        const encore = suite(avant, 'a', { type: 'finir' });
+        expect(encore).toMatchObject({ phase: 'lancer', tour: 'b' });
+        expect(encore.passes).toBeCloseTo(28.5);
+        const fin = suite({ ...encore, phase: 'fin' }, 'b', { type: 'finir' });
+        expect(fin.phase).toBe('fini');
+    });
+
     it('classe alors les joueurs par fortune', () => {
         const fin = etatDe({
             regles: DIX,

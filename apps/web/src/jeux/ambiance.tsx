@@ -10,14 +10,16 @@ export function Jauge({
     resteMs: number | null;
     classe: string;
 }) {
-    const suivi = useRef({ fin: 0, total: 0, cle: 0 });
-    if (resteMs !== null) {
+    const suivi = useRef({ fin: 0, total: 0, cle: 0, recu: -1 });
+    if (resteMs !== null && resteMs !== suivi.current.recu) {
+        suivi.current.recu = resteMs;
         const fin = Date.now() + resteMs;
         if (Math.abs(fin - suivi.current.fin) > TOLERANCE_MS) {
             suivi.current = {
                 fin,
                 total: resteMs,
                 cle: suivi.current.cle + 1,
+                recu: resteMs,
             };
         }
     }
@@ -33,7 +35,7 @@ export function Jauge({
         >
             <div
                 key={cle}
-                class={`h-full w-full origin-left rounded-full ${resteMs < 10_000 ? 'bg-[#ff9ec4]' : 'bg-lien'}`}
+                class={`jauge-temps h-full w-full origin-left rounded-full ${resteMs < 10_000 ? 'bg-[#ff9ec4]' : 'bg-lien'}`}
                 style={{
                     animation: `jauge ${String(total)}ms linear both`,
                     animationDelay: `-${String(ecoule)}ms`,

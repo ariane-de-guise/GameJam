@@ -97,7 +97,7 @@ Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 6 jou
 - **Pénalités** (+2, +4, Inverse +4, +6, +10) : le joueur visé peut répondre par une carte de pioche au moins aussi forte que la dernière posée, de n'importe quelle couleur ; le total s'additionne et passe au suivant. Sinon il pioche tout et perd son tour.
 - **7** : on échange sa main avec le joueur de son choix. **0** : toutes les mains passent au voisin, dans le sens du jeu.
 - **Roulette** : le joueur suivant choisit une couleur, pioche jusqu'à tirer une carte de cette couleur et perd son tour ; cette couleur devient la couleur demandée.
-- **Sans pitié** : un joueur qui a 25 cartes ou plus après avoir pioché est éliminé ; ses cartes retournent sous la pioche.
+- **Sans pitié** : un joueur qui a 25 cartes ou plus après avoir pioché est éliminé ; ses cartes sont mises de côté et reviennent au prochain remélange.
 - Le premier à poser sa dernière carte gagne la manche, ou le dernier joueur en lice. Les autres sont classés par nombre de cartes, les éliminés en dernier.
 - Chaque manche rapporte un point par joueur battu, comme au Trou d'cul. La partie classique n'en compte qu'une ; en trois ou cinq manches, le gagnant d'une manche commence la suivante, qui ne part que lorsqu'un joueur la demande, et le total fait le classement (la dernière manche départage).
 - Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
@@ -260,7 +260,7 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 
 Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaque nuit, et le village en élimine un chaque jour. 5 à 12 joueurs. Le téléviseur fait le narrateur ; chacun garde son rôle secret sur son cellulaire.
 
-- Rôles de la partie classique : 1 loup-garou jusqu'à 7 joueurs, 2 de 8 à 11, 3 à 12 (jamais plus du quart de la tablée, comme le conseille le livret) ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
+- Rôles de la partie classique : 1 loup-garou jusqu'à 7 joueurs, 2 de 8 à 11, 3 à 12 (en réglage manuel, toujours moins de la moitié de la tablée) ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
 - **Rôles au choix**, à la demande d'Ariane : les réglages fixent le nombre de loups (1 à 4, ou selon la tablée) et, rôle par rôle, la voyante, la sorcière, le chasseur, Cupidon, le garde et l'ancien. `composer` ne donne jamais aux loups la moitié de la tablée, et laisse tomber les derniers rôles demandés quand il n'y a pas assez de joueurs.
 - **Cupidon** unit deux joueurs la première nuit (lui compris s'il veut). Quand l'un meurt, l'autre meurt de chagrin. Un loup et un villageois amoureux gagnent ensemble s'ils sont les deux derniers en vie.
 - **Garde** : chaque nuit, il protège un joueur des loups, lui compris, jamais le même deux nuits de suite. La sorcière apprend alors que les loups n'ont fait aucune victime.
@@ -440,7 +440,7 @@ Deuxième lot :
 
 Troisième lot (règle de l'éditeur relue le 12 décembre 2026) :
 
-- **Abécé-Choc** : lettres à bonus de la règle d'origine (E, I, J, O ; H, K, U, Y ; Q, W, X, Z), deux jokers, liste abandonnée quand tous piochent à la suite.
+- **Abécé-Choc** : lettres à bonus (table corrigée depuis d'après le livret français, voir plus bas), liste abandonnée quand tous piochent à la suite.
 - **Rami des Fous** : sept programmes pour gagner par défaut.
 
 Abécé-Choc : le Troc de la main entière et l'interdiction de finir sur une carte Action sont bien les règles du livret français ; seule l'édition anglaise diffère.
@@ -450,7 +450,7 @@ Retours de partie (15 décembre 2026), à la demande d'Ariane après une soirée
 - Aucune manche ne commence d'elle-même après un écran de résultats (P'tit Bac, Nuancier, Secoue-Lettres, Mot Mystère, Gribouillis, Géo-Flair, Entre Deux, Songe-Creux) : ni échéance ni coup automatique dans ces phases, il faut qu'un joueur touche le bouton.
 - **Le P'tit Bac** : contestation des verdicts, pluriels comptés comme doublons, réponses identiques jugées ensemble, arbitre plus sévère.
 - **Nuancier** : pose simultanée, bords du tableau qui se touchent.
-- Le classement final affiche les points de chacun quand le jeu en compte (`pointagesDe` dans `apps/web/src/jeux/commun.ts`).
+- Le classement final affiche les points de chacun quand le jeu en compte (`bilan` de chaque jeu, affiché par `apps/web/src/jeux/classement.tsx`).
 - **Tuiles et Lettres** : la lettre choisie pour un joueur ne peut plus s'appliquer à une autre tuile.
 - **Le Trou d'cul** : règles de la tablée d'Ariane (jokers, 2 qui vaut une paire, un seul tour de table, le trou d'cul ouvre, 3 à 5 joueurs).
 
@@ -514,3 +514,4 @@ Ce qui reste différent du jeu d'origine, et pourquoi :
 - **Serpents et Échelles** : le 6 fait rejouer, selon la tradition du jeu au dé (la version à roue de Hasbro n'a pas de dé).
 - **Nuit au Village** : la petite fille ne risque pas d'être surprise par les loups (autour d'une table, c'est un jeu de regards) : son cellulaire lui montre les proies visées, jamais les loups. Le voleur reçoit toujours sa carte : elle ne reste jamais hors du jeu, et il doit prendre un loup si aucun autre n'est en jeu.
 - **Fil Rouge** : la validité d'un indice est jugée par le programme, pas par le guide adverse.
+- **Nuit au Village**, rôles des morts gardés secrets : le tir du chasseur et la perte des pouvoirs à la mort de l'ancien restent annoncés, donc ces deux rôles se devinent. La liste `attendus` envoyée aux cellulaires nomme aussi qui agit la nuit : rien ne s'affiche ni ne vibre, mais un joueur qui fouille les outils de son navigateur pourrait le lire.

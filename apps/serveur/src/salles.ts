@@ -444,9 +444,14 @@ export class Salles {
             return;
         }
         partie.comptee = true;
-        const gagnants =
-            partie.jeu.bilan(partie.etat).gagnants ?? classement.slice(0, 1);
-        for (const gagnant of gagnants) {
+        const { lignes, gagnants } = partie.jeu.bilan(partie.etat);
+        const pointsDe = (joueur: string) => lignes[joueur]?.points ?? null;
+        const tete = pointsDe(classement[0] as string);
+        const premiers = classement.filter(
+            (joueur, rang) =>
+                rang === 0 || (tete !== null && pointsDe(joueur) === tete),
+        );
+        for (const gagnant of gagnants ?? premiers) {
             salle.victoires[gagnant] = (salle.victoires[gagnant] ?? 0) + 1;
         }
     }

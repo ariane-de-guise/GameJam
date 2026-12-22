@@ -535,5 +535,8 @@ describe('règles du jeu d’origine', () => {
         });
         expect(etatDeReponse(etat, 'a', 0)).toBe('valide');
         expect(etatDeReponse(etat, 'a', 1)).toBe('repetee');
+        const refusee = { ...etat, verdicts: { 'a:0': false, 'a:1': true } };
+        expect(etatDeReponse(refusee, 'a', 0)).toBe('refusee');
+        expect(etatDeReponse(refusee, 'a', 1)).toBe('valide');
     });
 });

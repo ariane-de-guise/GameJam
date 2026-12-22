@@ -217,7 +217,9 @@ export function etatDeReponse(
         .slice(0, rang)
         .some(
             (autre, avant) =>
-                recevable(etat, joueur, avant) && cleDeDoublon(autre) === cle,
+                recevable(etat, joueur, avant) &&
+                acceptee(etat, joueur, avant) &&
+                cleDeDoublon(autre) === cle,
         );
     if (repetee) {
         return 'repetee';

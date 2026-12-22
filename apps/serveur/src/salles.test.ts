@@ -24,6 +24,8 @@ interface EtatFactice {
     tour: number;
     fini: boolean;
     nulle?: boolean;
+    egal?: boolean;
+    muet?: boolean;
 }
 
 const jeuFactice = definirJeu<EtatFactice>({
@@ -40,6 +42,9 @@ const jeuFactice = definirJeu<EtatFactice>({
         if (type === 'fin') {
             return { etat: { ...etat, fini: true } };
         }
+        if (type === 'egal' || type === 'muet') {
+            return { etat: { ...etat, fini: true, [type]: true } };
+        }
         if (type === 'nulle') {
             return { etat: { ...etat, fini: true, nulle: true } };
         }
@@ -54,7 +59,13 @@ const jeuFactice = definirJeu<EtatFactice>({
     coupAutomatique: () => ({ type: 'ok' }),
     bilan: (etat) => ({
         lignes: Object.fromEntries(
-            etat.ordre.map((joueur) => [joueur, { points: 1, texte: '1 pt' }]),
+            etat.ordre.map((joueur, rang) => [
+                joueur,
+                {
+                    points: etat.muet ? null : etat.egal ? 1 : 9 - rang,
+                    texte: 'pts',
+                },
+            ]),
         ),
         ...(etat.nulle ? { gagnants: [] } : {}),
     }),
@@ -677,7 +688,7 @@ describe('rejouer', () => {
         reussite(salles.jouer('ines', { type: 'fin' }));
         expect(vueSalle(salle, null, 0).partie).toMatchObject({
             classement: ['j1', 'j2'],
-            bilan: { lignes: { j1: { points: 1, texte: '1 pt' } } },
+            bilan: { lignes: { j1: { points: 9, texte: 'pts' } } },
             reglages: {},
         });
         const premiere = salle.partie;
@@ -717,6 +728,15 @@ describe('victoires de la soirée', () => {
         expect(
             vueSalle(salle, null, 0).joueurs.map((joueur) => joueur.victoires),
         ).toEqual([2, 0]);
+    });
+
+    it('compte une victoire à chacun des premiers à égalité', () => {
+        const { salles, salle } = partieLancee();
+        reussite(salles.jouer('ines', { type: 'egal' }));
+        expect(salle.victoires).toEqual({ j1: 1, j2: 1 });
+        reussite(salles.rejouer('tele'));
+        reussite(salles.jouer('ines', { type: 'muet' }));
+        expect(salle.victoires).toEqual({ j1: 2, j2: 1 });
     });
 
     it('suit les gagnants que le jeu désigne, et oublie ceux qui partent', () => {

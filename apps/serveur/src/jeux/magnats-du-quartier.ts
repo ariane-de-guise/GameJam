@@ -615,12 +615,12 @@ function passerLaMain(etat: EtatMagnats): EtatMagnats {
         ...etat.ordre.slice(rang + 1),
         ...etat.ordre.slice(0, rang),
     ].find((joueur) => !etat.faillis.includes(joueur)) as string;
-    const passes = etat.passes + 1;
-    const limite = (etat.regles.duree as number) * etat.ordre.length;
+    const passes = etat.passes + etat.ordre.length / enJeu(etat).length;
+    const limite = (etat.regles.duree as number) * etat.ordre.length - 1e-6;
     return {
         ...etat,
         tour: suivant,
-        phase: limite > 0 && passes >= limite ? 'fini' : 'lancer',
+        phase: etat.regles.duree !== 0 && passes >= limite ? 'fini' : 'lancer',
         retour: 'fin',
         doubles: 0,
         dette: null,

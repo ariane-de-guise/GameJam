@@ -112,7 +112,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        *,
+        *:not(.jauge-temps),
         ::before,
         ::after {
             animation-duration: 0.01ms !important;
