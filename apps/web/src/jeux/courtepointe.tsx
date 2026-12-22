@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
+import { Entracte } from './entracte';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
 
@@ -18,8 +19,12 @@ interface Reserve {
 type Domaine = Record<string, Carre>;
 
 interface VuePublique {
-    phase: 'ouverture' | 'pose' | 'choix' | 'fini';
+    phase: 'ouverture' | 'pose' | 'choix' | 'manche' | 'fini';
     tour: string | null;
+    totaux: Record<string, number>;
+    manche: number;
+    manches: number;
+    cote: number;
     domaines: Record<string, Domaine>;
     scores: Record<string, number>;
     pioche: number;
@@ -31,7 +36,7 @@ interface VuePublique {
     dernier: { joueur: string; action: string } | null;
 }
 
-const COTE = 5;
+let COTE = 5;
 const PAS = [
     [1, 0],
     [0, 1],
@@ -313,6 +318,24 @@ function Ligne({
 export function EcranCourtepointe({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
+    COTE = vue.cote;
+    if (vue.phase === 'manche') {
+        return (
+            <Entracte
+                joueurs={joueurs}
+                sousTitre={`manche ${String(vue.manche)} de ${String(vue.manches)}`}
+                titre="Les domaines sont comptés"
+                ordre={joueurs
+                    .map((joueur) => joueur.id)
+                    .sort(
+                        (a, b) => (vue.totaux[b] ?? 0) - (vue.totaux[a] ?? 0),
+                    )}
+                points={vue.totaux}
+                gains={vue.scores}
+                grand
+            />
+        );
+    }
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-4">
             <div class="flex items-baseline justify-between gap-6">
@@ -400,6 +423,7 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
     const id = moi.id ?? '';
     const monTour = vue.tour === id;
     const { phase, rang } = vue;
+    COTE = vue.cote;
     useEffect(() => {
         setAncre(null);
         setSens(0);
@@ -409,6 +433,26 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
         envoyer({ type: 'coup', coup: contenu });
     };
 
+    if (vue.phase === 'manche') {
+        return (
+            <Entracte
+                joueurs={joueurs}
+                sousTitre={`manche ${String(vue.manche)} de ${String(vue.manches)}`}
+                titre="Les domaines sont comptés"
+                ordre={joueurs
+                    .map((joueur) => joueur.id)
+                    .sort(
+                        (a, b) => (vue.totaux[b] ?? 0) - (vue.totaux[a] ?? 0),
+                    )}
+                points={vue.totaux}
+                gains={vue.scores}
+                grand={false}
+                surSuite={() => {
+                    envoyer({ type: 'coup', coup: { type: 'suite' } });
+                }}
+            />
+        );
+    }
     const aPoser = monTour && vue.phase === 'pose' ? vue.dominoAPoser : null;
     const fantome: Record<string, Carre> = {};
     if (aPoser && ancre) {
