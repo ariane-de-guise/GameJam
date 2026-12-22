@@ -278,7 +278,7 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
                 <p class="font-titre text-xl font-extrabold">
                     {titre(vue.rangs, id) || `Manche ${String(vue.manche)}`}
                 </p>
-                <p class="text-sm text-ardoise">
+                <p class="shrink-0 text-sm whitespace-nowrap text-ardoise">
                     {vue.points[id] ?? 0} pt · manche {vue.manche} de{' '}
                     {vue.manches}
                 </p>
