@@ -226,6 +226,10 @@ export function Classement({
     const premier = classement[0];
     const equipes = (bilan?.equipes ?? []).length > 0;
     const exAequo = places.filter((place) => place === 1).length > 1;
+    const aucunPoint =
+        !equipes &&
+        classement.length > 1 &&
+        classement.every((id) => bilan?.lignes[id]?.points === 0);
     let titre = `Victoire de ${pseudoDe(joueurs, premier ?? '')}`;
     if (ensemble !== null) {
         titre = ensemble;
@@ -233,12 +237,16 @@ export function Classement({
         titre = bilan.titre;
     } else if (equipes) {
         titre = `Victoire de l’équipe ${bilan?.equipes?.find((equipe) => equipe.gagnante)?.nom ?? ''}`;
+    } else if (aucunPoint) {
+        titre = 'Personne n’a marqué de point';
     } else if (exAequo) {
         titre = 'Égalité en tête';
     }
-    const fete = ensemble === null;
-    const suivants = grand && !equipes ? classement.slice(3) : classement;
-    const decalage = grand && !equipes ? 3 : 0;
+    const personne = (bilan?.gagnants?.length === 0 || aucunPoint) && !equipes;
+    const fete = ensemble === null && !personne;
+    const podium = grand && !equipes && !personne;
+    const suivants = podium ? classement.slice(3) : classement;
+    const decalage = podium ? 3 : 0;
 
     return (
         <div
@@ -263,7 +271,7 @@ export function Classement({
                     <Equipes joueurs={joueurs} bilan={bilan} grand={grand} />
                 </div>
             )}
-            {grand && !equipes && (
+            {podium && (
                 <div class="relative z-10">
                     <Marches
                         joueurs={joueurs}
@@ -275,7 +283,7 @@ export function Classement({
             )}
             {!equipes && suivants.length > 0 && (
                 <ol
-                    class={`relative z-10 ${grand ? 'grid grid-cols-2 gap-[0.6rem] text-2xl' : 'flex flex-col gap-2 text-base'}`}
+                    class={`relative z-10 ${grand ? `grid gap-[0.6rem] text-2xl ${suivants.length === 1 ? 'mx-auto w-1/2 grid-cols-1' : 'grid-cols-2'}` : 'flex flex-col gap-2 text-base'}`}
                 >
                     {suivants.map((id, rang) => {
                         const place = places[rang + decalage] as number;
@@ -283,7 +291,7 @@ export function Classement({
                         return (
                             <li
                                 key={id}
-                                class={`anim-entree flex items-center rounded-2xl border-2 border-encre font-semibold ${place === 1 && !equipes ? 'bg-menthe shadow-autocollant' : 'bg-surface'} ${grand ? 'gap-[0.8rem] px-[1rem] py-[0.5rem]' : 'gap-3 px-3 py-2'}`}
+                                class={`anim-entree flex items-center rounded-2xl border-2 border-encre font-semibold ${place === 1 && !equipes && !personne ? 'bg-menthe shadow-autocollant' : 'bg-surface'} ${grand ? 'gap-[0.8rem] px-[1rem] py-[0.5rem]' : 'gap-3 px-3 py-2'}`}
                                 style={{
                                     animationDelay: `${String(rang * 0.08)}s`,
                                 }}
@@ -291,7 +299,7 @@ export function Classement({
                                 <span
                                     class={`shrink-0 text-center font-titre font-extrabold ${grand ? 'w-[2rem]' : 'w-5'}`}
                                 >
-                                    {place}
+                                    {aucunPoint ? '–' : place}
                                 </span>
                                 <Pastille
                                     joueurs={joueurs}
@@ -315,7 +323,9 @@ export function Classement({
                                     )}
                                 </span>
                                 {ligne && (
-                                    <span class="max-w-[50%] shrink-0 text-right font-titre leading-tight font-extrabold">
+                                    <span
+                                        class={`max-w-[50%] shrink-0 text-right font-titre leading-tight font-extrabold ${!grand && ligne.texte.length > 12 ? 'text-sm' : ''}`}
+                                    >
                                         {ligne.texte}
                                     </span>
                                 )}

@@ -30,6 +30,7 @@ export interface Bilan {
         gagnante: boolean;
     }[];
     faits?: string[];
+    gagnants?: string[];
     departage?: boolean;
 }
 
@@ -159,6 +160,11 @@ const ERREURS: Record<string, string> = {
         'Écris un seul mot pour le premier indice, deux au plus pour le second.',
     case_prise: 'Un pion occupe déjà cette case.',
     argent_insuffisant: 'Tu n’as pas assez d’argent.',
+    combinaison_invalide: 'Ces cartes ne forment pas la combinaison demandée.',
+    pioche_obligatoire: 'Pioche d’abord une carte.',
+    programme_incomplet: 'Il faut poser tout ton programme d’un seul coup.',
+    programme_non_revele:
+        'Pose d’abord ton programme avant de compléter la table.',
     hypothese_obligatoire:
         'En entrant dans une pièce, tu dois formuler une hypothèse (ou accuser).',
     peut_payer:
@@ -244,7 +250,10 @@ export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
                         erreur: '',
                         raison: RAISONS[message.raison ?? ''] ?? '',
                     }));
-                } else if (message.type === 'erreur') {
+                } else if (
+                    message.type === 'erreur' &&
+                    message.erreur !== 'partie_terminee'
+                ) {
                     setEtat((avant) => ({
                         ...avant,
                         refus: {

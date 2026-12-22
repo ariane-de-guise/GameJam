@@ -992,6 +992,7 @@ export const nuitAuVillage = definirJeu<EtatVillage>({
     joueursMax: 12,
     options: REGLAGES,
     prereglages: PREREGLAGES,
+    discret: true,
     creer: (joueurs, alea, reglages = DEFAUTS) => {
         const melangees = melanger(composer(joueurs.length, reglages), alea);
         const hors = melangees.indexOf('voleur', joueurs.length);

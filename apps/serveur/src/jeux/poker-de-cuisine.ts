@@ -617,5 +617,8 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
                     : 'suivre',
         };
     },
-    bilan: (etat) => bilanDePoints(etat.ordre, etat.jetons, 'jeton', 'jetons'),
+    bilan: (etat) => ({
+        ...bilanDePoints(etat.ordre, etat.jetons, 'jeton', 'jetons'),
+        departage: true,
+    }),
 });
