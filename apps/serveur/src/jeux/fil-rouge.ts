@@ -443,6 +443,13 @@ export const filRouge = definirJeu<EtatFil>({
                 gagnante: etat.gagnante === equipe,
             })),
             gagnants: membres(etat, etat.gagnante as number),
+            ...(etat.dernier?.action === 'piege'
+                ? {
+                      faits: [
+                          `${NOMS_EQUIPES[1 - (etat.gagnante as number)] as string} a touché le piège « ${etat.dernier.mot as string} » : la partie s’arrête là.`,
+                      ],
+                  }
+                : {}),
         };
     },
 });

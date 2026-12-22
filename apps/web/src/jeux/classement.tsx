@@ -299,7 +299,7 @@ export function Classement({
                                 <span
                                     class={`shrink-0 text-center font-titre font-extrabold ${grand ? 'w-[2rem]' : 'w-5'}`}
                                 >
-                                    {place}
+                                    {aucunPoint ? '–' : place}
                                 </span>
                                 <Pastille
                                     joueurs={joueurs}
@@ -323,7 +323,9 @@ export function Classement({
                                     )}
                                 </span>
                                 {ligne && (
-                                    <span class="max-w-[50%] shrink-0 text-right font-titre leading-tight font-extrabold">
+                                    <span
+                                        class={`max-w-[50%] shrink-0 text-right font-titre leading-tight font-extrabold ${!grand && ligne.texte.length > 12 ? 'text-sm' : ''}`}
+                                    >
                                         {ligne.texte}
                                     </span>
                                 )}

@@ -148,7 +148,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     const recits = {
         deplacement: `À ${qui} de se déplacer`,
         trajet: `${qui} a fait ${vue.des.join(' et ')} : ${String(vue.de)} pas`,
-        hypothese: `${qui} peut formuler une hypothèse`,
+        hypothese: `${qui} formule une hypothèse`,
         fin: `${qui} termine son tour`,
     };
     return recits[vue.phase];

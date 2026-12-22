@@ -361,6 +361,14 @@ describe('bilan', () => {
             ],
             gagnants: ['b', 'd'],
         });
+        expect(
+            jeu.bilan({
+                ...fin,
+                dernier: { joueur: 'c', action: 'piege', mot: 'loup' },
+            }).faits,
+        ).toEqual([
+            'Corail a touché le piège « loup » : la partie s’arrête là.',
+        ]);
     });
 
     it('pose autant de pièges que le réglage le demande', () => {
