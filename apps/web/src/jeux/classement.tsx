@@ -84,7 +84,9 @@ function Equipes({
     grand: boolean;
 }) {
     return (
-        <div class={`grid grid-cols-2 ${grand ? 'gap-[1.5rem]' : 'gap-2'}`}>
+        <div
+            class={`grid ${grand ? 'grid-cols-2 gap-[1.5rem]' : 'grid-cols-1 gap-2'}`}
+        >
             {[...(bilan.equipes ?? [])]
                 .sort((a, b) => Number(b.gagnante) - Number(a.gagnante))
                 .map((equipe, rang) => (
@@ -312,7 +314,7 @@ export function Classement({
                                     )}
                                 </span>
                                 {ligne && (
-                                    <span class="shrink-0 font-titre font-extrabold">
+                                    <span class="max-w-[50%] shrink-0 text-right font-titre leading-tight font-extrabold">
                                         {ligne.texte}
                                     </span>
                                 )}

@@ -171,11 +171,23 @@ function Plateau({
     vue: VuePublique;
     cote?: string;
     compact?: boolean;
-    choisie?: number | null;
-    surCase?: (cellule: number) => void;
+    choisie?: number | string | null;
+    surCase?: (cible: number | string) => void;
 }) {
     const proches = new Set(vue.atteignables);
+    const ouvertes = new Set(
+        surCase
+            ? vue.destinations
+                  .filter((destination) => destination.reste === 0)
+                  .map((destination) => destination.piece)
+            : [],
+    );
     const viser = (cellule: number) => {
+        const lettre = PLAN[cellule] as string;
+        if (surCase && ouvertes.has(lettre)) {
+            surCase(lettre);
+            return;
+        }
         if (!surCase || proches.size === 0) {
             return;
         }
@@ -224,7 +236,7 @@ function Plateau({
                         onClick={() => {
                             viser(cellule);
                         }}
-                        class={`relative flex items-center justify-center transition-colors duration-200 ${cellule === choisie ? 'bg-[#6ee7c5]' : proches.has(cellule) ? 'bg-[#6ee7c5]/45' : fond} ${piece >= 0 ? '' : 'border border-[#0f1830]'}`}
+                        class={`relative flex items-center justify-center transition-colors duration-200 ${cellule === choisie || lettre === choisie ? 'bg-[#6ee7c5]' : proches.has(cellule) || ouvertes.has(lettre) ? 'bg-[#6ee7c5]/45' : fond} ${piece >= 0 ? '' : 'border border-[#0f1830]'}`}
                     >
                         {piece >= 0 && premiere && !compact && (
                             <span class="absolute top-1 left-1 z-10 text-base font-bold whitespace-nowrap">
@@ -400,7 +412,9 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
     const [arme, setArme] = useState('');
     const [piece, setPiece] = useState('');
     const [accusation, setAccusation] = useState(false);
-    const [caseChoisie, setCaseChoisie] = useState<number | null>(null);
+    const [caseChoisie, setCaseChoisie] = useState<number | string | null>(
+        null,
+    );
     const [ecartees, setEcartees] = useState<string[]>([]);
     const [onglet, setOnglet] = useState<'jeu' | 'carnet' | 'journal'>('jeu');
     const id = moi.id ?? '';
@@ -619,59 +633,47 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                     {monTour && vue.phase === 'trajet' && (
                         <div class="flex flex-col items-center gap-1.5">
                             <p class="self-start text-sm">
-                                Touche une case verte, ou entre dans une pièce à
-                                portée.
+                                Touche une case ou une pièce en vert.
                             </p>
                             <Plateau
                                 vue={vue}
-                                cote="min(calc((100vw - 2.4rem) / 23), calc((100dvh - 19rem) / 19))"
+                                cote="min(calc((100vw - 2.4rem) / 23), calc((100dvh - 20rem) / 19))"
                                 compact
                                 choisie={caseChoisie}
                                 surCase={setCaseChoisie}
                             />
-                            <div class="grid w-full grid-cols-2 gap-1.5 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm [&_button]:leading-tight">
-                                {vue.destinations
-                                    .filter(
-                                        (destination) =>
-                                            destination.reste === 0,
-                                    )
-                                    .map((destination) => (
-                                        <Bouton
-                                            key={destination.piece}
-                                            surClic={() => {
-                                                coup({
-                                                    type: 'aller',
-                                                    piece: destination.piece,
-                                                });
-                                            }}
-                                        >
-                                            Entrer : {nom(destination.piece)}
-                                        </Bouton>
-                                    ))}
-                                {vue.atteignables.length > 0 ? (
-                                    <Bouton
-                                        variante="discret"
-                                        desactive={caseChoisie === null}
-                                        surClic={() => {
-                                            coup({
-                                                type: 'aller',
-                                                case: caseChoisie,
-                                            });
-                                        }}
-                                    >
-                                        Aller sur la case choisie
-                                    </Bouton>
-                                ) : (
-                                    <Bouton
-                                        variante="discret"
-                                        surClic={() => {
-                                            coup({ type: 'finir' });
-                                        }}
-                                    >
-                                        Bloqué : rester sur place
-                                    </Bouton>
-                                )}
-                            </div>
+                            {vue.atteignables.length + vue.destinations.length >
+                            0 ? (
+                                <Bouton
+                                    desactive={caseChoisie === null}
+                                    surClic={() => {
+                                        coup(
+                                            typeof caseChoisie === 'string'
+                                                ? {
+                                                      type: 'aller',
+                                                      piece: caseChoisie,
+                                                  }
+                                                : {
+                                                      type: 'aller',
+                                                      case: caseChoisie,
+                                                  },
+                                        );
+                                    }}
+                                >
+                                    {typeof caseChoisie === 'string'
+                                        ? `Entrer : ${nom(caseChoisie)}`
+                                        : 'Aller sur la case choisie'}
+                                </Bouton>
+                            ) : (
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        coup({ type: 'finir' });
+                                    }}
+                                >
+                                    Bloqué : rester sur place
+                                </Bouton>
+                            )}
                         </div>
                     )}
                     {monTour && vue.phase === 'hypothese' && !accusation && (

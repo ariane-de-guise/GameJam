@@ -712,10 +712,15 @@ export const REGLES: Record<string, Section[]> = {
                 'Cupidon : la première nuit, tu unis deux joueurs. Si l’un meurt, l’autre meurt de chagrin. Un loup et un villageois amoureux gagnent ensemble s’ils restent les deux derniers en vie.',
                 'Garde : chaque nuit, tu protèges un joueur des loups, toi compris, mais jamais le même deux nuits de suite.',
                 'Ancien : tu survis à la première attaque des loups. Mais si le village, la sorcière ou le chasseur te tuent, tous les villageois perdent leurs pouvoirs jusqu’à la fin.',
+                'Un amoureux ne peut jamais voter contre son aimé, ni le dévorer, l’empoisonner ou lui tirer dessus.',
+            ],
+        },
+        {
+            titre: 'Voleur, petite fille, capitaine',
+            points: [
                 'Voleur : deux cartes de plus sont mêlées au paquet et restent hors du jeu. La première nuit, tu les regardes et tu peux échanger ta carte contre l’une d’elles. Si ce sont deux loups-garous, tu dois en prendre une.',
                 'Petite fille : pendant que les loups choisissent, ton cellulaire te montre qui ils visent, sans dire qui ils sont.',
                 'Capitaine (réglage) : le premier matin, le village élit un capitaine. Sa voix compte double et départage les égalités. En mourant, il désigne son successeur.',
-                'Un amoureux ne peut jamais voter contre son aimé, ni le dévorer, l’empoisonner ou lui tirer dessus.',
                 'On peut aussi garder secret le rôle des morts, et tirer au sort quand le vote finit à égalité.',
             ],
         },
