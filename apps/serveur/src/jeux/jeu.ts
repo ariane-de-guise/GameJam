@@ -104,6 +104,7 @@ export interface DefinitionJeu<Etat> {
     joueursMax: number;
     options?: OptionJeu[];
     prereglages?: Prereglage[];
+    discret?: boolean;
     creer: (joueurs: string[], alea: Alea, reglages?: Reglages) => Etat;
     jouer: (
         etat: Etat,
