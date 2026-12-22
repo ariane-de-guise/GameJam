@@ -1,4 +1,4 @@
-import { cleDeMot, commencePar } from './abece-choc.ts';
+import { cleDeMot, sansArticle } from './abece-choc.ts';
 import { melanger } from './cartes.ts';
 import {
     ARBITRE,
@@ -6,9 +6,11 @@ import {
     type DemandeArbitrage,
     type Echeance,
     type Tour,
+    bilanDePoints,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
@@ -22,7 +24,7 @@ export const DELAI_VOTE_BAC_MS = 90_000;
 export const LETTRES_BAC = [...'ABCDEFGHIJLMNOPRSTV'];
 
 export type EtatReponse =
-    'vide' | 'hors_lettre' | 'refusee' | 'doublon' | 'valide';
+    'vide' | 'hors_lettre' | 'repetee' | 'refusee' | 'doublon' | 'valide';
 
 export const REGLAGES: OptionJeu[] = [
     {
@@ -54,6 +56,33 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 12, nom: '12' },
         ],
         defaut: CATEGORIES_PAR_MANCHE,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Trois manches, douze catégories, 3 minutes.',
+        reglages: { manches: 3, duree: 180000, categories: 12 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une manche de six catégories en 2 minutes.',
+        reglages: { manches: 1, duree: 120000, categories: 6 },
+    },
+    {
+        id: 'moyen',
+        nom: 'Demi-bac',
+        description: 'Trois manches de neuf catégories en 2 minutes.',
+        reglages: { manches: 3, duree: 120000, categories: 9 },
+    },
+    {
+        id: 'marathon',
+        nom: 'Marathon',
+        description: 'Cinq manches, douze catégories, 5 minutes.',
+        reglages: { manches: 5, duree: 300000, categories: 12 },
     },
 ];
 
@@ -92,7 +121,9 @@ export function cleDeDoublon(texte: string): string {
 
 function recevable(etat: EtatBac, joueur: string, rang: number): boolean {
     const texte = reponsesDe(etat, joueur)[rang] as string;
-    return texte !== '' && commencePar(texte, etat.lettre);
+    return (
+        texte !== '' && sansArticle(texte).startsWith(etat.lettre.toLowerCase())
+    );
 }
 
 function jumelles(etat: EtatBac, joueur: string, rang: number): string[] {
@@ -142,10 +173,31 @@ function aArbitrer(
     );
 }
 
+const MOTS_OUTILS = new Set([
+    'a',
+    'au',
+    'aux',
+    'd',
+    'de',
+    'des',
+    'du',
+    'en',
+    'et',
+    'l',
+    'la',
+    'le',
+    'les',
+    'un',
+    'une',
+]);
+
 export function pointsDeReponse(texte: string, lettre: string): number {
-    const mots = texte
-        .split(/[\s-]+/)
-        .filter((mot) => mot !== '' && commencePar(mot, lettre));
+    const mots = sansArticle(texte)
+        .split(/[\s'’-]+/)
+        .filter(
+            (mot) =>
+                !MOTS_OUTILS.has(mot) && mot.startsWith(lettre.toLowerCase()),
+        );
     return Math.max(1, mots.length);
 }
 
@@ -159,6 +211,18 @@ export function etatDeReponse(
     }
     if (!recevable(etat, joueur, rang)) {
         return 'hors_lettre';
+    }
+    const cle = cleDeDoublon(reponsesDe(etat, joueur)[rang] as string);
+    const repetee = reponsesDe(etat, joueur)
+        .slice(0, rang)
+        .some(
+            (autre, avant) =>
+                recevable(etat, joueur, avant) &&
+                acceptee(etat, joueur, avant) &&
+                cleDeDoublon(autre) === cle,
+        );
+    if (repetee) {
+        return 'repetee';
     }
     if (!acceptee(etat, joueur, rang)) {
         return 'refusee';
@@ -459,6 +523,7 @@ export const ptitBac = definirJeu<EtatBac>({
     joueursMin: 2,
     joueursMax: 8,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouvelleManche(
             {
@@ -541,4 +606,5 @@ export const ptitBac = definirJeu<EtatBac>({
     },
     echeance,
     arbitrage,
+    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
 });

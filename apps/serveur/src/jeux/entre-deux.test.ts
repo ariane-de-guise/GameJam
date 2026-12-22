@@ -32,6 +32,7 @@ function etatDe(surcharge: Partial<EtatEntreDeux> = {}): EtatEntreDeux {
         pari: null,
         gains: [0, 0],
         cartes: 0,
+        prolongation: 0,
         ...surcharge,
     };
 }
@@ -422,5 +423,146 @@ describe('sans équipes, à deux ou trois', () => {
         });
         expect(fin.phase).toBe('fini');
         expect(jeu.classement(fin)).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('bilan', () => {
+    it('donne le score des deux équipes', () => {
+        expect(jeu.bilan(etatDe({ phase: 'fini', scores: [10, 7] }))).toEqual({
+            lignes: {
+                a: { points: 10, texte: '10 pts', detail: 'Corail' },
+                b: { points: 7, texte: '7 pts', detail: 'Azur' },
+                c: { points: 10, texte: '10 pts', detail: 'Corail' },
+                d: { points: 7, texte: '7 pts', detail: 'Azur' },
+            },
+            equipes: [
+                {
+                    nom: 'Corail',
+                    joueurs: ['a', 'c'],
+                    texte: '10 pts',
+                    gagnante: true,
+                },
+                {
+                    nom: 'Azur',
+                    joueurs: ['b', 'd'],
+                    texte: '7 pts',
+                    gagnante: false,
+                },
+            ],
+            gagnants: ['a', 'c'],
+        });
+        expect(
+            jeu.bilan(etatDe({ phase: 'fini', scores: [3, 11] })).gagnants,
+        ).toEqual(['b', 'd']);
+    });
+
+    it('donne le total commun quand on joue tous ensemble', () => {
+        expect(
+            jeu.bilan(
+                etatDe({
+                    ordre: ['a', 'b'],
+                    equipes: {},
+                    phase: 'fini',
+                    scores: [14, 0],
+                }),
+            ),
+        ).toEqual({
+            lignes: {
+                a: { points: 14, texte: '14 pts' },
+                b: { points: 14, texte: '14 pts' },
+            },
+            gagnants: [],
+        });
+    });
+});
+
+describe('point d’avance', () => {
+    it('va à l’équipe qui joue en second, quelle qu’elle soit', () => {
+        const salon = etatDe({ phase: 'equipes', manche: 0, scores: [0, 1] });
+        const corailDabord = jeu.jouer(
+            salon,
+            'a',
+            { type: 'commencer' },
+            { entier: () => 0 },
+        );
+        const azurDabord = jeu.jouer(
+            salon,
+            'a',
+            { type: 'commencer' },
+            { entier: () => 1 },
+        );
+        expect(
+            'etat' in corailDabord && (corailDabord.etat as EtatEntreDeux),
+        ).toMatchObject({ tour: 0, scores: [0, 1] });
+        expect(
+            'etat' in azurDabord && (azurDabord.etat as EtatEntreDeux),
+        ).toMatchObject({ tour: 1, scores: [1, 0] });
+    });
+
+    it('n’existe pas quand on joue tous ensemble', () => {
+        const duo = jeu.jouer(
+            etatDe({
+                ordre: ['a', 'b'],
+                equipes: {},
+                phase: 'equipes',
+                manche: 0,
+                scores: [0, 0],
+            }),
+            'a',
+            { type: 'commencer' },
+            { entier: () => 1 },
+        );
+        expect('etat' in duo && (duo.etat as EtatEntreDeux).scores).toEqual([
+            0, 0,
+        ]);
+    });
+});
+
+describe('mort subite et jeu tous ensemble', () => {
+    const enRevelation = (surcharge: Partial<EtatEntreDeux>) =>
+        etatDe({ phase: 'revelation', gains: [0, 0], ...surcharge });
+
+    it('fait jouer un tour de plus à chaque équipe quand elles finissent à égalité', () => {
+        const egalite = suite(
+            enRevelation({ scores: [10, 10], tour: 0 }),
+            'a',
+            {
+                type: 'suite',
+            },
+        );
+        expect(egalite).toMatchObject({
+            phase: 'indice',
+            tour: 1,
+            prolongation: 2,
+        });
+        const second = suite(
+            { ...egalite, phase: 'revelation', scores: [10, 12] },
+            'a',
+            { type: 'suite' },
+        );
+        expect(second).toMatchObject({
+            phase: 'indice',
+            tour: 0,
+            prolongation: 1,
+        });
+        expect(
+            suite({ ...second, phase: 'revelation', scores: [14, 12] }, 'a', {
+                type: 'suite',
+            }).phase,
+        ).toBe('fini');
+        expect(
+            suite({ ...second, phase: 'revelation', scores: [12, 12] }, 'a', {
+                type: 'suite',
+            }),
+        ).toMatchObject({ phase: 'indice', prolongation: 2 });
+    });
+
+    it('se joue tous ensemble à quatre quand le réglage le demande', () => {
+        const etat = jeu.creer(['a', 'b', 'c', 'd'], ALEA_FIXE, {
+            ...lireReglages(jeu.options, null),
+            mode: 1,
+        }) as EtatEntreDeux;
+        expect(etat).toMatchObject({ phase: 'indice', scores: [0], cartes: 7 });
+        expect(jeu.bilan({ ...etat, phase: 'fini' }).gagnants).toEqual([]);
     });
 });

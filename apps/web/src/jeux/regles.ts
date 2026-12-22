@@ -18,7 +18,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Le plateau',
             points: [
-                'Le plateau compte 100 cases numérotées. On part de la case 1, en bas à gauche, et on monte en serpentin : une rangée vers la droite, la suivante vers la gauche.',
+                'Le plateau compte 100 cases numérotées. Les pions attendent au pied du plateau : un premier 3 mène à la case 3. On monte en serpentin depuis le coin en bas à gauche : une rangée vers la droite, la suivante vers la gauche.',
                 'Les échelles sont des raccourcis : leur pied est sur une petite case, leur sommet sur une case plus haute.',
                 'Les serpents sont des pièges : leur tête est sur une grande case, leur queue sur une case plus basse.',
                 'Le plateau change d’une partie à l’autre : il y en a quatre, chacun avec 8 échelles et 8 serpents.',
@@ -138,6 +138,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'Les pénalités, qui s’empilent',
             points: [
                 'Les cartes +2, +4, Inverse +4, +6 et +10 font piocher le joueur suivant.',
+                'À deux joueurs, l’Inverse +4 se retourne contre toi : c’est toi qui dois répondre ou piocher 4 cartes.',
                 'Si tu es visé, tu peux répondre en posant une carte de pioche au moins aussi forte que la dernière : le total s’additionne et passe au joueur d’après.',
                 'Si tu ne réponds pas, tu pioches tout le total et tu perds ton tour.',
                 'Si tu as 25 cartes ou plus après avoir pioché, tu es éliminé.',
@@ -180,7 +181,7 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Une suite : des cartes qui se suivent, toutes de la même couleur. L’as se place avant le 3 (as, fou, 3) ou après le roi.',
                 'Des pareilles : des cartes de même valeur, peu importe la couleur.',
-                'Le nombre de cartes est exact : « suite de 5 » demande cinq cartes, ni plus ni moins. « 2 × » veut dire qu’il faut la combinaison deux fois.',
+                'Le nombre de cartes est un minimum : « suite de 5 » demande au moins cinq cartes. « 2 × » veut dire qu’il faut la combinaison deux fois.',
                 'Certains programmes imposent une valeur (des rois), un point de départ (à partir du 8), une couleur (en ♣), ou interdisent les fous. D’autres permettent une suite aux couleurs mêlées.',
                 'Une combinaison ne peut jamais être faite seulement de fous : il faut au moins une vraie carte.',
             ],
@@ -304,8 +305,8 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Les lettres difficiles et les cartes Action',
             points: [
-                'Poser E, I, J ou O fait piocher 1 carte à un adversaire. H, K, U ou Y en font piocher 2. Q, W, X ou Z en font piocher 3, que tu répartis comme tu veux.',
-                'La carte ★ est un joker : ton mot commence par la lettre que tu veux.',
+                'Poser E, H, I, J, O ou U fait piocher 1 carte à un adversaire. K, W, Y ou Z en font piocher 2. Q ou X en font piocher 3, que tu répartis comme tu veux.',
+                'Avec le réglage « Jokers », deux cartes ★ s’ajoutent : ton mot commence alors par la lettre que tu veux.',
                 'Demi-tour : le sens du jeu change. Halte : le joueur suivant passe son tour.',
                 'Troc : tu échanges ta main avec le joueur de ton choix.',
                 'Nouvelle liste : tu choisis une nouvelle liste parmi trois.',
@@ -338,7 +339,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Avant de commencer',
             points: [
-                'L’hôte choisit la longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10).',
+                'La partie classique compte trois mots de 5 lettres. Dans les réglages, le téléviseur peut choisir des mots de 6 ou 7 lettres et 5 ou 10 manches.',
             ],
         },
         {
@@ -428,7 +429,8 @@ export const REGLES: Record<string, Section[]> = {
                 'Le téléviseur affiche la lettre et les douze catégories, par exemple « Choses qu’on met dans une valise ».',
                 'Écris tes réponses sur ton cellulaire. Elles sont gardées au fur et à mesure.',
                 'La manche dure 3 minutes, ou s’arrête quand tout le monde a fini.',
-                'Une réponse doit commencer par la lettre. Les accents, les majuscules et l’article ne comptent pas : « la tuque » compte pour T.',
+                'Une réponse doit commencer par la lettre. Les accents et les majuscules ne comptent pas, et l’article ne tient jamais lieu de lettre : « la tuque » compte pour T, pas pour L.',
+                'Tu ne peux pas donner deux fois la même réponse dans une manche : la seconde ne rapporte rien.',
             ],
         },
         {
@@ -481,7 +483,7 @@ export const REGLES: Record<string, Section[]> = {
                 'Tous les mots formés, y compris ceux qui se croisent, doivent être de vrais mots.',
                 'Tu repioches ensuite pour revenir à sept tuiles.',
                 'Au lieu de poser, tu peux échanger des tuiles (tant qu’il en reste au moins sept dans le sac) ou passer.',
-                'Un coup refusé ne te coûte rien : tu reprends tes tuiles et tu réessaies.',
+                'Un mot refusé par le dictionnaire te fait perdre ton tour : tu reprends tes tuiles. Un placement interdit, lui, ne coûte rien : tu réessaies.',
             ],
         },
         {
@@ -496,7 +498,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'Finir la partie',
             points: [
                 'La partie s’arrête quand un joueur vide son chevalet alors que le sac est vide : il gagne la valeur des tuiles des autres, qui la perdent.',
-                'Elle s’arrête aussi quand tout le monde a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.',
+                'Elle s’arrête aussi quand tout le monde a passé trois fois de suite : chacun perd alors la valeur de ses tuiles.',
             ],
         },
         {
@@ -688,7 +690,7 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Un jeu de rôles cachés. Quelques joueurs sont des loups-garous, les autres sont des villageois.',
                 'Chaque nuit, les loups dévorent un villageois. Chaque jour, tout le village débat et élimine un suspect par vote.',
-                'Le village gagne si tous les loups-garous sont éliminés. Les loups gagnent dès qu’ils sont au moins aussi nombreux que les autres.',
+                'Le village gagne si tous les loups-garous sont éliminés. Les loups gagnent quand ils ont dévoré tous les autres. S’il ne reste personne, aucun camp ne gagne.',
             ],
         },
         {
@@ -697,9 +699,29 @@ export const REGLES: Record<string, Section[]> = {
                 'Ton rôle s’affiche sur ton cellulaire. Ne le montre à personne.',
                 'Loup-garou : la nuit, tu choisis une proie avec les autres loups. Le jour, tu fais semblant d’être un villageois.',
                 'Voyante : chaque nuit, tu découvres le vrai rôle d’un joueur.',
+                'Loups : 1 jusqu’à 7 joueurs, 2 de 8 à 11, 3 à 12.',
                 'Sorcière (à partir de 6 joueurs) : tu apprends qui est attaqué. Tu as une potion pour le sauver et une potion pour tuer quelqu’un, une seule fois chacune dans la partie.',
                 'Chasseur (à partir de 7 joueurs) : si tu meurs, tu désignes un joueur qui meurt avec toi.',
                 'Villageois : pas de pouvoir, mais ta voix compte au vote.',
+            ],
+        },
+        {
+            titre: 'Les rôles à ajouter',
+            points: [
+                'Dans les réglages, le téléviseur choisit le nombre de loups et les rôles en jeu. La formule « Grand jeu » les met tous.',
+                'Cupidon : la première nuit, tu unis deux joueurs. Si l’un meurt, l’autre meurt de chagrin. Un loup et un villageois amoureux gagnent ensemble s’ils restent les deux derniers en vie.',
+                'Garde : chaque nuit, tu protèges un joueur des loups, toi compris, mais jamais le même deux nuits de suite.',
+                'Ancien : tu survis à la première attaque des loups. Mais si le village, la sorcière ou le chasseur te tuent, tous les villageois perdent leurs pouvoirs jusqu’à la fin.',
+                'Un amoureux ne peut jamais voter contre son aimé, ni le dévorer, l’empoisonner ou lui tirer dessus.',
+            ],
+        },
+        {
+            titre: 'Voleur, petite fille, capitaine',
+            points: [
+                'Voleur : deux cartes de plus sont mêlées au paquet et restent hors du jeu. La première nuit, tu les regardes et tu peux échanger ta carte contre l’une d’elles. Si ce sont deux loups-garous, tu dois en prendre une.',
+                'Petite fille : pendant que les loups choisissent, ton cellulaire te montre qui ils visent, sans dire qui ils sont.',
+                'Capitaine (réglage) : le premier matin, le village élit un capitaine. Sa voix compte double et départage les égalités. En mourant, il désigne son successeur.',
+                'On peut aussi garder secret le rôle des morts, et tirer au sort quand le vote finit à égalité.',
             ],
         },
         {
@@ -714,7 +736,7 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Le téléviseur annonce les morts de la nuit et leur rôle.',
                 'Tout le monde débat à voix haute, pendant 3 minutes au plus. Les loups mentent, la voyante hésite à se dévoiler.',
-                'Chaque joueur vivant vote ensuite contre un autre joueur. Le plus désigné est éliminé et son rôle est révélé. En cas d’égalité, personne ne meurt.',
+                'Chaque joueur vivant vote ensuite contre un autre joueur. Le plus désigné est éliminé et son rôle est révélé. En cas d’égalité, on revote entre les ex æquo ; si l’égalité persiste, personne ne meurt.',
                 'Les morts ne parlent plus et ne votent plus.',
             ],
         },
@@ -750,8 +772,8 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Si tout le monde trouve l’image du conteur, ou si personne ne la trouve : le conteur ne marque rien et les autres marquent 2 points.',
                 'Sinon, le conteur et ceux qui ont trouvé marquent 3 points.',
-                'En plus, chaque joueur marque 1 point par vote reçu sur son image, jusqu’à 3.',
-                'Chacun repioche une image. La partie s’arrête quand un joueur atteint 30 points, ou quand il ne reste plus assez d’images.',
+                'En plus, chaque joueur marque 1 point par vote reçu sur son image.',
+                'Chacun repioche une image ; quand la pioche est vide, les images déjà jouées sont remélangées. La partie s’arrête quand un joueur atteint 30 points.',
             ],
         },
         {
@@ -785,7 +807,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'Les points',
             points: [
                 'La distance se mesure en ligne droite entre ton épingle et le vrai lieu.',
-                'Une réponse parfaite vaut 5000 points. Les points fondent avec la distance : environ 1840 points à 2000 km, presque rien au-delà de 10 000 km.',
+                'Une réponse parfaite vaut 5000 points. Les points fondent avec la distance : environ 1300 points à 2000 km, presque rien au-delà de 10 000 km.',
                 'Pas de réponse avant la fin du temps : pas de point.',
                 'À la fin de la manche, le téléviseur montre le lieu et les épingles de tout le monde.',
             ],
@@ -871,7 +893,8 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'À ton tour',
             points: [
                 'Lance les dés sur ton cellulaire.',
-                'Choisis une pièce. Si elle est assez proche, tu y entres. Sinon, tu t’en approches du nombre de cases obtenu.',
+                'Sur le plan de ton cellulaire, les cases à ta portée s’allument : touche celle où tu veux aller, ou entre dans une pièce assez proche. On avance case par case, sans diagonale.',
+                'Un pion bloque la case où il se tient : on ne la traverse pas, et un pion posé devant une porte la ferme.',
                 'Deux passages secrets relient des pièces d’angle : cuisine et cellier, véranda et atelier. Les emprunter remplace le lancer.',
                 'Tu ne peux pas rentrer dans la pièce d’où tu viens de sortir.',
             ],
@@ -880,7 +903,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'L’hypothèse',
             points: [
                 'Chaque joueur incarne un suspect : ton pion, c’est lui. Les six suspects sont sur le plateau, même ceux que personne n’incarne.',
-                'Quand tu entres dans une pièce, tu peux formuler une hypothèse : un suspect et un objet, dans cette pièce. Le pion du suspect nommé est amené dans la pièce. Tu peux aussi ne rien supposer et finir ton tour.',
+                'Quand tu entres dans une pièce, tu dois formuler une hypothèse : un suspect et un objet, dans cette pièce. Le pion du suspect nommé et l’objet y sont amenés.',
                 'Le joueur suivant regarde sa main. S’il a une de ces trois cartes, il doit t’en montrer une, à toi seul.',
                 'S’il n’en a aucune, c’est au joueur d’après, et ainsi de suite.',
                 'Tout le monde voit qui a montré une carte, ou que personne n’a pu, mais pas quelle carte.',
@@ -940,7 +963,7 @@ export const REGLES: Record<string, Section[]> = {
             titre: 'Acheter',
             points: [
                 'Si tu t’arrêtes sur une rue, une station ou un service libre, tu peux l’acheter à son prix.',
-                'Si tu ne l’achètes pas, il part aux enchères : chacun, à son tour, mise plus haut ou passe. Le dernier enchérisseur l’emporte, même pour presque rien.',
+                'Si tu ne l’achètes pas, il part aux enchères, à la criée : chacun peut miser plus haut à son tour, même après avoir passé. Le bien est adjugé quand tous les autres passent à la suite.',
             ],
         },
         {
@@ -967,7 +990,8 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Si tu ne peux pas payer, tu dois trouver l’argent : démolir des maisons (à moitié prix) ou hypothéquer des biens.',
                 'Hypothéquer te rapporte la moitié du prix d’achat, mais le bien ne rapporte plus de loyer. Lever l’hypothèque coûte 10 % de plus.',
-                'Si tu ne peux vraiment pas payer, tu fais faillite : tes biens vont à celui que tu devais payer, ou aux enchères si c’est la banque.',
+                'Pour trouver l’argent, tu peux aussi vendre un bien sans bâtiment à un autre joueur, au prix dont vous convenez.',
+                'Si tu ne peux vraiment pas payer, même en liquidant tout, tu fais faillite : tes biens vont à celui que tu devais payer, ou aux enchères si c’est la banque.',
             ],
         },
         {
@@ -1081,7 +1105,10 @@ export const REGLES: Record<string, Section[]> = {
 const DEPART = 'Le premier joueur est tiré au sort au lancement de la partie.';
 
 const REGLAGES =
-    'Sur la fiche du jeu, le téléviseur peut changer les réglages avant de lancer (OK fait défiler les choix). Ces règles décrivent la partie classique, celle des réglages de départ.';
+    'Sur la fiche du jeu, le téléviseur choisit une formule toute faite (Classique, Éclair, Marathon…) ou ouvre « Réglages » pour tout régler à la main. Ces règles décrivent la partie classique.';
+
+const FIN =
+    'À la fin, le téléviseur montre le podium et le pointage de chacun. « Rejouer » relance aussitôt le même jeu avec les mêmes réglages, et chaque victoire ajoute une étoile au pseudo du gagnant pour la soirée.';
 
 const PRECISIONS: Record<string, string[]> = {
     'panique-au-chalet': [
@@ -1092,6 +1119,8 @@ const PRECISIONS: Record<string, string[]> = {
     ],
     'entre-deux': [
         'L’équipe qui joue en second commence avec 1 point d’avance, pour compenser.',
+        'Si les deux équipes finissent à égalité, chacune joue un tour de plus : celle qui est devant après ces deux tours gagne, sinon on recommence.',
+        'Le réglage « Tous ensemble » fait jouer toute la tablée en coopération, quel que soit le nombre de joueurs.',
     ],
     'ptit-bac': [
         'Une réponse en plusieurs mots rapporte 1 point par mot qui commence par la lettre : « Petit pois » vaut 2 points pour P.',
@@ -1099,14 +1128,34 @@ const PRECISIONS: Record<string, string[]> = {
     'songe-creux': [
         'À trois joueurs, chacun a 7 images en main et les deux joueurs qui ne content pas posent chacun deux images au lieu d’une.',
     ],
-    courtepointe: [
-        'En cas d’égalité, le plus grand territoire l’emporte ; s’il y a encore égalité, le plus grand nombre de couronnes.',
-    ],
-    'poker-de-cuisine': [
-        'Un tapis trop petit pour valoir une relance complète ne rouvre pas les enchères : ceux qui ont déjà parlé peuvent seulement suivre ou se coucher.',
-    ],
     'secoue-lettres': [
         'La grille 4 × 4 utilise seize dés à lettres, chacun une seule fois.',
+        'La face « Qu » compte pour deux lettres : QUAI fait quatre lettres en trois cases.',
+        'On peut jouer jusqu’à un score (50 ou 100 points) plutôt qu’un nombre de manches : c’est un réglage.',
+    ],
+    'sans-pitie': [
+        'Pointage officiel : le gagnant d’une manche marque les cartes restées chez les autres (un chiffre vaut sa valeur, une carte Action 20, un joker 50) et 250 points par joueur éliminé. En plusieurs manches (réglage), le gagnant commence la suivante et le total fait le classement.',
+        'La main d’un joueur éliminé est mise de côté ; elle revient en jeu au prochain remélange.',
+    ],
+    courtepointe: [
+        'En cas d’égalité, le plus grand territoire l’emporte ; s’il y a encore égalité, le plus grand nombre de couronnes.',
+        'Variantes officielles dans les réglages : Dynastie (trois manches, total des points), Grand duel à deux joueurs (domaine de 7 × 7 et les 48 dominos), et deux primes au choix (château au centre, domaine complet).',
+    ],
+    'poker-de-cuisine': [
+        'Un tapis trop petit pour valoir une relance complète ne rouvre pas les enchères : ceux qui ont déjà parlé peuvent seulement suivre ou se coucher. Plusieurs petits tapis qui, ensemble, valent une relance complète les rouvrent.',
+        'Après une élimination, la grosse blinde avance toujours d’un siège : il peut ne pas y avoir de petite blinde pour une main.',
+    ],
+    nuancier: [
+        'À égalité de points, le joueur qui a donné les indices le plus récemment l’emporte.',
+    ],
+    'magnats-du-quartier': [
+        'La partie peut être limitée à 10, 20 ou 30 tours de table (réglage) : à la fin, la plus grosse fortune gagne, en comptant l’argent, les biens à leur prix (moitié prix s’ils sont hypothéqués) et les bâtiments.',
+    ],
+    'serpents-echelles': [
+        'Variantes au choix dans les réglages : gagner en dépassant la case 100, rebondir sur la case 100, un 6 qui ne fait pas rejouer, ou un 6 obligatoire pour entrer sur le plateau.',
+    ],
+    gribouillis: [
+        'Les réglages fixent le nombre de dessins par joueur et permettent de retirer les lettres dévoilées en cours de route.',
     ],
 };
 
@@ -1116,6 +1165,7 @@ export function reglesDe(jeu: string): Section[] {
         ...(REGLES[jeu] ?? []),
         ...(precisions ? [{ titre: 'Précisions', points: precisions }] : []),
         { titre: 'Avant de lancer', points: [DEPART, REGLAGES] },
+        { titre: 'À la fin', points: [FIN] },
         { titre: 'Les deux écrans', points: [ECRANS] },
     ];
 }

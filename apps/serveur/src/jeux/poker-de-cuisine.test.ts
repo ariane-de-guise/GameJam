@@ -33,6 +33,8 @@ function etatDe(surcharge: Partial<EtatPoker> = {}): EtatPoker {
         jetons: { a: 1000, b: 990, c: 980 },
         elimines: [],
         donneur: 'a',
+        siege: 'b',
+        grosse: 'c',
         main: 1,
         pioche: TABLEAU,
         communes: [],
@@ -45,7 +47,7 @@ function etatDe(surcharge: Partial<EtatPoker> = {}): EtatPoker {
         engages: { a: 0, b: 10, c: 20 },
         couches: [],
         ontParle: [],
-        fermes: [],
+        faces: {},
         tour: 'a',
         phase: 'encheres',
         miseCourante: 20,
@@ -285,9 +287,13 @@ describe('enchères', () => {
         expect(refus(fin, 'b', { type: 'suivre' })).toBe('coup_invalide');
         const suivante = suite(fin, 'c', { type: 'suite' });
         expect(suivante.main).toBe(2);
-        expect(suivante.donneur).toBe('b');
-        expect(suivante.mises).toEqual({ b: 10, c: 20 });
-        expect(suivante.tour).toBe('b');
+        expect(suivante).toMatchObject({
+            donneur: 'c',
+            siege: 'c',
+            grosse: 'b',
+        });
+        expect(suivante.mises).toEqual({ b: 20, c: 10 });
+        expect(suivante.tour).toBe('c');
         expect(Object.keys(suivante.mains)).toEqual(['b', 'c']);
         expect(jeu.vuePrivee(suivante, 'a')).toEqual({
             main: [],
@@ -455,40 +461,116 @@ describe('réglages de la partie', () => {
 });
 
 describe('tapis inférieur à une relance complète', () => {
-    it('ne rouvre pas les enchères à ceux qui ont déjà parlé', () => {
-        const court = suite(
+    const court = () =>
+        suite(
             etatDe({
                 jetons: { a: 940, b: 940, c: 70 },
                 mises: { a: 60, b: 60, c: 20 },
                 miseCourante: 60,
                 relanceMin: 40,
                 ontParle: ['a', 'b'],
+                faces: { a: 60, b: 60 },
                 tour: 'c',
             }),
             'c',
             { type: 'relancer', montant: 90 },
         );
-        expect(court.fermes).toEqual(['a', 'b']);
-        expect(court.tour).toBe('a');
-        expect(refus(court, 'a', { type: 'relancer', montant: 200 })).toBe(
+
+    it('ne rouvre pas les enchères à ceux qui ont déjà parlé', () => {
+        const etat = court();
+        expect(etat.tour).toBe('a');
+        expect(etat.relanceMin).toBe(40);
+        expect(refus(etat, 'a', { type: 'relancer', montant: 200 })).toBe(
             'relance_invalide',
         );
-        expect(jeu.vuePrivee(court, 'a')).toMatchObject({ relanceMax: 0 });
-        const suit = suite(court, 'a', { type: 'suivre' });
-        expect(suit.mises.a).toBe(90);
-        const complet = suite(
+        expect(jeu.vuePrivee(etat, 'a')).toMatchObject({ relanceMax: 0 });
+        expect(suite(etat, 'a', { type: 'suivre' }).mises.a).toBe(90);
+    });
+
+    it('les rouvre quand plusieurs tapis incomplets valent une relance complète', () => {
+        const deuxTapis = suite(
             etatDe({
-                jetons: { a: 940, b: 940, c: 500 },
-                mises: { a: 60, b: 60, c: 20 },
+                ordre: ['a', 'b', 'c', 'd'],
+                jetons: { a: 940, b: 20, c: 70, d: 900 },
+                mises: { a: 60, b: 60, c: 20, d: 0 },
+                engages: { a: 60, b: 60, c: 20, d: 0 },
+                mains: { ...etatDe().mains, d: etatDe().mains.c ?? [] },
                 miseCourante: 60,
                 relanceMin: 40,
-                ontParle: ['a', 'b'],
-                fermes: ['a'],
-                tour: 'c',
+                ontParle: ['a'],
+                faces: { a: 60 },
+                tour: 'b',
             }),
+            'b',
+            { type: 'relancer', montant: 80 },
+        );
+        expect(jeu.vuePrivee(deuxTapis, 'a')).toMatchObject({ relanceMax: 0 });
+        const cumul = suite(deuxTapis, 'c', { type: 'relancer', montant: 90 });
+        expect(cumul.miseCourante).toBe(90);
+        expect(jeu.vuePrivee(cumul, 'a')).toMatchObject({ relanceMax: 0 });
+        const large = suite(
+            { ...deuxTapis, jetons: { ...deuxTapis.jetons, c: 80 } },
             'c',
             { type: 'relancer', montant: 100 },
         );
-        expect(complet.fermes).toEqual([]);
+        expect(large.miseCourante).toBe(100);
+        expect(
+            (jeu.vuePrivee(large, 'a') as { relanceMax: number }).relanceMax,
+        ).toBe(1000);
+    });
+});
+
+describe('bouton et blindes après une élimination', () => {
+    it('fait toujours avancer la grosse blinde d’un siège, quitte à laisser un bouton mort', () => {
+        const base = {
+            regles: lireReglages(jeu.options, null),
+            ordre: ['a', 'b', 'c', 'd'],
+            main: 5,
+        };
+        const apres = (
+            jetons: Record<string, number>,
+            elimines: string[],
+        ): EtatPoker => {
+            const abattage = etatDe({
+                ...base,
+                jetons,
+                elimines,
+                donneur: 'a',
+                siege: 'b',
+                grosse: 'c',
+                phase: 'abattage',
+                mains: {},
+                mises: {},
+                engages: {},
+            });
+            const vivant = base.ordre.find(
+                (joueur) => !elimines.includes(joueur),
+            ) as string;
+            return suite(abattage, vivant, { type: 'suite' });
+        };
+        const normale = apres({ a: 1000, b: 1000, c: 1000, d: 1000 }, []);
+        expect(normale).toMatchObject({
+            donneur: 'b',
+            siege: 'c',
+            grosse: 'd',
+        });
+        expect(normale.mises).toMatchObject({ c: 20, d: 40 });
+        const grosseEliminee = apres({ a: 1000, b: 1000, c: 0, d: 1000 }, [
+            'c',
+        ]);
+        expect(grosseEliminee).toMatchObject({
+            donneur: 'b',
+            siege: 'c',
+            grosse: 'd',
+        });
+        expect(grosseEliminee.mises).toEqual({ a: 0, b: 0, d: 40 });
+        const petiteEliminee = apres({ a: 1000, b: 0, c: 1000, d: 1000 }, [
+            'b',
+        ]);
+        expect(petiteEliminee).toMatchObject({
+            donneur: 'b',
+            siege: 'c',
+            grosse: 'd',
+        });
     });
 });

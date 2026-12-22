@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { Entracte } from './entracte';
 import { MainLibre } from './main-libre';
 
 type Couleur = 'azur' | 'menthe' | 'lavande' | 'peche';
@@ -24,6 +25,11 @@ interface VuePublique {
     tailles: Record<string, number>;
     elimines: string[];
     limite: number;
+    manche: number;
+    manches: number;
+    points: Record<string, number>;
+    gagnant: string | null;
+    rangs: string[] | null;
     dernier: {
         joueur: string;
         action: string;
@@ -183,6 +189,20 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
 export function EcranSansPitie({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
+    if (vue.gagnant !== null && vue.rangs) {
+        return (
+            <Entracte
+                joueurs={joueurs}
+                sousTitre={`manche ${String(vue.manche)} de ${String(vue.manches)}`}
+                titre={`${pseudoDe(joueurs, vue.gagnant)} remporte la manche`}
+                ordre={[...vue.rangs].sort(
+                    (a, b) => (vue.points[b] ?? 0) - (vue.points[a] ?? 0),
+                )}
+                points={vue.points}
+                grand
+            />
+        );
+    }
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-6">
             <div class="flex items-baseline justify-between gap-6">
@@ -190,6 +210,8 @@ export function EcranSansPitie({ salle }: PropsEcran) {
                     au tour de {pseudoDe(joueurs, vue.tour)}
                 </p>
                 <p class="text-2xl text-ardoise">
+                    {vue.manches > 1 &&
+                        `Manche ${String(vue.manche)} de ${String(vue.manches)} · `}
                     Pioche : {vue.pioche} · sens{' '}
                     {vue.sens === 1 ? 'horaire' : 'inversé'}
                 </p>
@@ -259,6 +281,8 @@ export function EcranSansPitie({ salle }: PropsEcran) {
                                 {elimine
                                     ? 'Éliminé'
                                     : `${String(cartes)} carte${cartes > 1 ? 's' : ''}`}
+                                {vue.manches > 1 &&
+                                    ` · ${String(vue.points[joueur.id] ?? 0)} pt${(vue.points[joueur.id] ?? 0) > 1 ? 's' : ''}`}
                             </span>
                         </li>
                     );
@@ -314,6 +338,24 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                         (carte.genre === 'nombre' &&
                             (carte.valeur === 0 || carte.valeur === 7))),
             ));
+
+    if (vue.gagnant !== null && vue.rangs) {
+        return (
+            <Entracte
+                joueurs={joueurs}
+                sousTitre={`manche ${String(vue.manche)} de ${String(vue.manches)}`}
+                titre={`${pseudoDe(joueurs, vue.gagnant)} remporte la manche`}
+                ordre={[...vue.rangs].sort(
+                    (a, b) => (vue.points[b] ?? 0) - (vue.points[a] ?? 0),
+                )}
+                points={vue.points}
+                grand={false}
+                surSuite={() => {
+                    envoyer({ type: 'coup', coup: { type: 'suite' } });
+                }}
+            />
+        );
+    }
 
     function poser(carte: CarteSP, extra: object = {}) {
         envoyer({

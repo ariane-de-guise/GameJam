@@ -1278,3 +1278,35 @@ describe('réglages de la partie', () => {
         expect(etat.regles).toEqual(reglages);
     });
 });
+
+describe('bilan', () => {
+    it('détaille les points de chacun', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            gagnant: 'a',
+            batiments: { 0: 'a', 10: 'a', 20: 'b' },
+            villes: [10],
+            routeLongue: 'a',
+            armee: 'b',
+        });
+        expect(jeu.bilan(fin)).toEqual({
+            lignes: {
+                a: {
+                    points: 5,
+                    texte: '5 pts',
+                    detail: '1 colonie · 1 ville · plus longue route',
+                },
+                b: {
+                    points: 3,
+                    texte: '3 pts',
+                    detail: '1 colonie · 0 ville · plus grande garde',
+                },
+                c: {
+                    points: 0,
+                    texte: '0 pt',
+                    detail: '0 colonie · 0 ville',
+                },
+            },
+        });
+    });
+});

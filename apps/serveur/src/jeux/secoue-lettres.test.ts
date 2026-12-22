@@ -115,6 +115,7 @@ describe('recherche', () => {
             phase: 'recherche',
             manche: 1,
             manches: MANCHES_SECOUE,
+            objectif: 0,
             grille: GRILLE,
             prets: [],
             nombres: { a: 1, b: 0 },
@@ -257,5 +258,34 @@ describe('grille d’origine', () => {
         expect([...etat.grille].sort()).toEqual(
             DES.map((de) => de[0] as string).sort(),
         );
+    });
+});
+
+describe('face « Qu »', () => {
+    it('compte la face pour deux lettres et ne laisse jamais un Q seul', () => {
+        const grille = ['QU', 'A', 'I', 'S', ...Array<string>(12).fill('Z')];
+        expect(estSurLaGrille(grille, 'QUAI')).toBe(true);
+        expect(estSurLaGrille(grille, 'QAI')).toBe(false);
+        expect(estSurLaGrille(grille, 'QUQUAI')).toBe(false);
+        const tirage = jeu.creer(['a'], { entier: () => 3 }) as EtatSecoue;
+        expect(tirage.grille).toContain('QU');
+        expect(tirage.grille).not.toContain('Q');
+    });
+});
+
+describe('score à atteindre', () => {
+    it('continue au-delà des manches prévues tant que personne n’a le score', () => {
+        const regles = { ...lireReglages(jeu.options, null), objectif: 50 };
+        const resultats = (points: Record<string, number>) =>
+            etatDe({ regles, phase: 'resultats', manche: 3, points });
+        expect(
+            suite(resultats({ a: 20, b: 49 }), 'a', { type: 'suite' }),
+        ).toMatchObject({ phase: 'recherche', manche: 4 });
+        expect(
+            suite(resultats({ a: 20, b: 50 }), 'a', { type: 'suite' }).phase,
+        ).toBe('fini');
+        expect(jeu.vuePublique(resultats({ a: 0, b: 0 }))).toMatchObject({
+            objectif: 50,
+        });
     });
 });

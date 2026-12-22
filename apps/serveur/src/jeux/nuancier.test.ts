@@ -326,3 +326,35 @@ describe('réglages de la partie', () => {
         expect(etat.regles).toEqual(reglages);
     });
 });
+
+describe('nombre de tours', () => {
+    it('suit le réglage, ou la taille de la tablée', () => {
+        const partie = (tours: number) =>
+            (
+                jeu.creer(['a', 'b', 'c'], ALEA_FIXE, {
+                    ...lireReglages(jeu.options, null),
+                    tours,
+                }) as EtatNuancier
+            ).tours;
+        expect(partie(0)).toBe(6);
+        expect(partie(1)).toBe(3);
+        expect(partie(3)).toBe(9);
+    });
+});
+
+describe('égalité finale', () => {
+    it('donne l’avantage au donneur le plus récent', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            ordre: ['a', 'b', 'c'],
+            donneur: 'b',
+            points: { a: 7, b: 3, c: 7 },
+        });
+        expect(jeu.classement(fin)).toEqual(['a', 'c', 'b']);
+        expect(jeu.classement({ ...fin, donneur: 'c' })).toEqual([
+            'c',
+            'a',
+            'b',
+        ]);
+    });
+});

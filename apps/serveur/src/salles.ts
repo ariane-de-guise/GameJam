@@ -5,6 +5,7 @@ import {
     type Alea,
     type Echeance,
     type Jeu,
+    type Reglages,
     lireReglages,
 } from './jeux/jeu.ts';
 
@@ -29,6 +30,8 @@ export interface Participant {
 export interface Partie {
     jeu: Jeu;
     etat: unknown;
+    reglages: Reglages;
+    comptee: boolean;
     participants: Participant[];
     echeanceA: number | null;
     arbitrage: string | null;
@@ -44,6 +47,7 @@ export interface Salle {
     ecran: string;
     ecranConnecte: boolean;
     joueurs: Joueur[];
+    victoires: Record<string, number>;
     partie: Partie | null;
 }
 
@@ -107,6 +111,7 @@ export function vueSalle(
 ) {
     const hote = hoteDe(salle);
     const { partie } = salle;
+    const classement = partie ? partie.jeu.classement(partie.etat) : null;
     const presents = new Set(
         salle.joueurs
             .filter((joueur) => joueur.connecte)
@@ -121,6 +126,7 @@ export function vueSalle(
             pseudo: joueur.pseudo,
             connecte: joueur.connecte,
             hote: joueur === hote,
+            victoires: salle.victoires[joueur.id] ?? 0,
         })),
         partie: partie && {
             jeu: partie.jeu.id,
@@ -134,7 +140,9 @@ export function vueSalle(
                     ? null
                     : partie.jeu.vuePrivee(partie.etat, joueurId),
             attendus: partie.jeu.attendus(partie.etat),
-            classement: partie.jeu.classement(partie.etat),
+            classement,
+            bilan: classement ? partie.jeu.bilan(partie.etat) : null,
+            reglages: partie.reglages,
             resteMs:
                 partie.echeanceA === null
                     ? null
@@ -162,6 +170,7 @@ export class Salles {
             joueursMin: jeu.joueursMin,
             joueursMax: jeu.joueursMax,
             options: jeu.options ?? [],
+            prereglages: jeu.prereglages ?? [],
         }));
     }
 
@@ -186,6 +195,7 @@ export class Salles {
             ecran: compteId,
             ecranConnecte: true,
             joueurs: [],
+            victoires: {},
             partie: null,
         };
         this.salles.set(code, salle);
@@ -285,6 +295,26 @@ export class Salles {
         if (!jeu) {
             return { erreur: 'jeu_inconnu' };
         }
+        return this.demarrer(salle, jeu, lireReglages(jeu.options, options));
+    }
+
+    rejouer(compteId: string): Issue {
+        const actuelle = this.position(compteId);
+        const partie = actuelle?.salle.partie;
+        if (!actuelle || !partie) {
+            return { erreur: 'pas_de_partie' };
+        }
+        const { salle, role } = actuelle;
+        if (role !== 'ecran' && hoteDe(salle)?.compteId !== compteId) {
+            return { erreur: 'reserve_a_l_hote' };
+        }
+        if (partie.jeu.classement(partie.etat) === null) {
+            return { erreur: 'partie_en_cours' };
+        }
+        return this.demarrer(salle, partie.jeu, partie.reglages);
+    }
+
+    private demarrer(salle: Salle, jeu: Jeu, reglages: Reglages): Issue {
         const presents = salle.joueurs.filter((joueur) => joueur.connecte);
         if (
             presents.length < jeu.joueursMin ||
@@ -301,14 +331,12 @@ export class Salles {
         const tablee = [...ids.slice(premier), ...ids.slice(0, premier)];
         salle.partie = {
             jeu,
+            reglages,
+            comptee: false,
             participants: presents.map(({ id, pseudo }) => ({ id, pseudo })),
             echeanceA: null,
             arbitrage: null,
-            etat: jeu.creer(
-                tablee,
-                this.options.alea,
-                lireReglages(jeu.options, options),
-            ),
+            etat: jeu.creer(tablee, this.options.alea, reglages),
         };
         this.surveiller(salle);
         return { salle, partis, quittee: null };
@@ -375,6 +403,9 @@ export class Salles {
 
     private retirer(salle: Salle, joueur: Joueur): void {
         salle.joueurs = salle.joueurs.filter((autre) => autre !== joueur);
+        salle.victoires = Object.fromEntries(
+            Object.entries(salle.victoires).filter(([id]) => id !== joueur.id),
+        );
         this.positions.delete(joueur.compteId);
         this.surveiller(salle);
     }
@@ -400,9 +431,30 @@ export class Salles {
     }
 
     private surveiller(salle: Salle): void {
+        this.compterVictoire(salle);
         this.suivreEcheance(salle);
         this.suivreArbitrage(salle);
         this.suivreAbsents(salle);
+    }
+
+    private compterVictoire(salle: Salle): void {
+        const { partie } = salle;
+        const classement = partie?.jeu.classement(partie.etat) ?? null;
+        if (!partie || partie.comptee || !classement) {
+            return;
+        }
+        partie.comptee = true;
+        const { lignes, gagnants, departage } = partie.jeu.bilan(partie.etat);
+        const pointsDe = (joueur: string) => lignes[joueur]?.points ?? null;
+        const tete = pointsDe(classement[0] as string);
+        const premiers = classement.filter(
+            (joueur, rang) =>
+                rang === 0 ||
+                (!departage && tete !== null && pointsDe(joueur) === tete),
+        );
+        for (const gagnant of gagnants ?? premiers) {
+            salle.victoires[gagnant] = (salle.victoires[gagnant] ?? 0) + 1;
+        }
     }
 
     private suivreEcheance(salle: Salle): void {

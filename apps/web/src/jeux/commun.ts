@@ -35,34 +35,3 @@ export function useSecondes(partie: PartieVue): number | null {
         ? null
         : Math.max(0, Math.ceil((fin - Date.now()) / 1000));
 }
-
-const POINTAGES: [string, string][] = [
-    ['points', 'pts'],
-    ['scores', 'pts'],
-    ['jetons', 'jetons'],
-    ['argent', '$'],
-];
-
-export function pointagesDe(
-    publique: unknown,
-    joueurs: Participant[],
-): { valeurs: Record<string, number>; unite: string } | null {
-    if (typeof publique !== 'object' || publique === null) {
-        return null;
-    }
-    for (const [champ, unite] of POINTAGES) {
-        const valeurs = (publique as Record<string, unknown>)[champ];
-        if (
-            typeof valeurs === 'object' &&
-            valeurs !== null &&
-            joueurs.every(
-                (joueur) =>
-                    typeof (valeurs as Record<string, unknown>)[joueur.id] ===
-                    'number',
-            )
-        ) {
-            return { valeurs: valeurs as Record<string, number>, unite };
-        }
-    }
-    return null;
-}

@@ -30,6 +30,8 @@ interface VuePublique {
     de: number;
     des: number[];
     destinations: Destination[];
+    atteignables: number[];
+    objets: Record<string, string>;
     passage: string | null;
     hypothese: Hypothese | null;
     refutateur: string | null;
@@ -159,7 +161,43 @@ function couleurDe(suspect: string): string {
     );
 }
 
-function Plateau({ vue }: { vue: VuePublique }) {
+function Plateau({
+    vue,
+    cote = '1.7rem',
+    compact = false,
+    choisie = null,
+    surCase,
+}: {
+    vue: VuePublique;
+    cote?: string;
+    compact?: boolean;
+    choisie?: number | string | null;
+    surCase?: (cible: number | string) => void;
+}) {
+    const proches = new Set(vue.atteignables);
+    const ouvertes = new Set(
+        surCase
+            ? vue.destinations
+                  .filter((destination) => destination.reste === 0)
+                  .map((destination) => destination.piece)
+            : [],
+    );
+    const viser = (cellule: number) => {
+        const lettre = PLAN[cellule] as string;
+        if (surCase && ouvertes.has(lettre)) {
+            surCase(lettre);
+            return;
+        }
+        if (!surCase || proches.size === 0) {
+            return;
+        }
+        const ecart = (autre: number) =>
+            Math.abs((autre % LARGEUR) - (cellule % LARGEUR)) +
+            Math.abs(
+                Math.floor(autre / LARGEUR) - Math.floor(cellule / LARGEUR),
+            );
+        surCase([...proches].sort((a, b) => ecart(a) - ecart(b))[0] as number);
+    };
     const pions = new Map<number, string[]>();
     const dansLesPieces: Record<string, number> = {};
     SUSPECTS.forEach((suspect) => {
@@ -177,9 +215,10 @@ function Plateau({ vue }: { vue: VuePublique }) {
     });
     return (
         <div
-            class="grid"
+            class={`grid ${surCase ? 'touch-manipulation' : ''}`}
             style={{
-                gridTemplateColumns: `repeat(${String(LARGEUR)}, 1.7rem)`,
+                gridTemplateColumns: `repeat(${String(LARGEUR)}, ${cote})`,
+                gridAutoRows: cote,
             }}
         >
             {[...PLAN].map((lettre, cellule) => {
@@ -194,9 +233,12 @@ function Plateau({ vue }: { vue: VuePublique }) {
                 return (
                     <span
                         key={cellule}
-                        class={`relative flex h-[1.7rem] items-center justify-center ${fond} ${piece >= 0 ? '' : 'border border-[#0f1830]'}`}
+                        onClick={() => {
+                            viser(cellule);
+                        }}
+                        class={`relative flex items-center justify-center transition-colors duration-200 ${cellule === choisie || lettre === choisie ? 'bg-[#6ee7c5]' : proches.has(cellule) || ouvertes.has(lettre) ? 'bg-[#6ee7c5]/45' : fond} ${piece >= 0 ? '' : 'border border-[#0f1830]'}`}
                     >
-                        {piece >= 0 && premiere && (
+                        {piece >= 0 && premiere && !compact && (
                             <span class="absolute top-1 left-1 z-10 text-base font-bold whitespace-nowrap">
                                 {nom(lettre)}
                             </span>
@@ -205,7 +247,7 @@ function Plateau({ vue }: { vue: VuePublique }) {
                             <svg
                                 key={suspect}
                                 viewBox="0 0 4 4"
-                                class="h-5 w-5"
+                                class={compact ? 'h-full w-full' : 'h-5 w-5'}
                                 role="img"
                                 aria-label={nom(suspect)}
                             >
@@ -269,6 +311,13 @@ export function EcranChalet({ salle }: PropsEcran) {
                     {vue.hypothese && !vue.solution && (
                         <p class="text-2xl">{phrase(vue.hypothese)} ?</p>
                     )}
+                    <p class="text-base text-ardoise">
+                        Objets :{' '}
+                        {ARMES.map(
+                            (arme) =>
+                                `${nom(arme)} (${nom(vue.objets[arme] ?? '')})`,
+                        ).join(' · ')}
+                    </p>
                     <ul class="grid grid-cols-2 gap-x-4 gap-y-1">
                         {SUSPECTS.map((suspect) => {
                             const joueur = joueurs.find(
@@ -363,6 +412,9 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
     const [arme, setArme] = useState('');
     const [piece, setPiece] = useState('');
     const [accusation, setAccusation] = useState(false);
+    const [caseChoisie, setCaseChoisie] = useState<number | string | null>(
+        null,
+    );
     const [ecartees, setEcartees] = useState<string[]>([]);
     const [onglet, setOnglet] = useState<'jeu' | 'carnet' | 'journal'>('jeu');
     const id = moi.id ?? '';
@@ -373,6 +425,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
         setArme('');
         setPiece('');
         setAccusation(false);
+        setCaseChoisie(null);
     }, [phase, tour]);
 
     const coup = (contenu: object) => {
@@ -578,27 +631,49 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                         </div>
                     )}
                     {monTour && vue.phase === 'trajet' && (
-                        <div class="grid grid-cols-2 gap-1.5 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm [&_button]:leading-tight">
-                            {vue.destinations.map((destination) => (
+                        <div class="flex flex-col items-center gap-1.5">
+                            <p class="self-start text-sm">
+                                Touche une case ou une pièce en vert.
+                            </p>
+                            <Plateau
+                                vue={vue}
+                                cote="min(calc((100vw - 2.4rem) / 23), calc((100dvh - 20rem) / 19))"
+                                compact
+                                choisie={caseChoisie}
+                                surCase={setCaseChoisie}
+                            />
+                            {vue.atteignables.length + vue.destinations.length >
+                            0 ? (
                                 <Bouton
-                                    key={destination.piece}
-                                    variante={
-                                        destination.reste === 0
-                                            ? 'principal'
-                                            : 'discret'
-                                    }
+                                    desactive={caseChoisie === null}
                                     surClic={() => {
-                                        coup({
-                                            type: 'aller',
-                                            piece: destination.piece,
-                                        });
+                                        coup(
+                                            typeof caseChoisie === 'string'
+                                                ? {
+                                                      type: 'aller',
+                                                      piece: caseChoisie,
+                                                  }
+                                                : {
+                                                      type: 'aller',
+                                                      case: caseChoisie,
+                                                  },
+                                        );
                                     }}
                                 >
-                                    {destination.reste === 0
-                                        ? `Entrer : ${nom(destination.piece)}`
-                                        : `${nom(destination.piece)} (à ${String(destination.reste)})`}
+                                    {typeof caseChoisie === 'string'
+                                        ? `Entrer : ${nom(caseChoisie)}`
+                                        : 'Aller sur la case choisie'}
                                 </Bouton>
-                            ))}
+                            ) : (
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        coup({ type: 'finir' });
+                                    }}
+                                >
+                                    Bloqué : rester sur place
+                                </Bouton>
+                            )}
                         </div>
                     )}
                     {monTour && vue.phase === 'hypothese' && !accusation && (
@@ -637,16 +712,6 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                     )}
                     {peutAccuser && !accusation && (
                         <div class="grid grid-cols-2 gap-2 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm">
-                            {vue.phase === 'hypothese' && (
-                                <Bouton
-                                    variante="discret"
-                                    surClic={() => {
-                                        coup({ type: 'finir' });
-                                    }}
-                                >
-                                    Pas d’hypothèse
-                                </Bouton>
-                            )}
                             <Bouton
                                 variante="discret"
                                 surClic={() => {

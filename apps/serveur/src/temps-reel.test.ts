@@ -186,6 +186,7 @@ describe('salon', () => {
                 pseudo: 'Capitaine',
                 connecte: true,
                 hote: true,
+                victoires: 0,
             },
         ]);
         expect((await tele.recevoir()).salle?.joueurs).toHaveLength(1);
@@ -485,6 +486,9 @@ describe('partie', () => {
         expect([idInes, idLeo]).toContain(apres.salle?.partie?.attendus[0]);
         await ines.recevoir();
         await leo.recevoir();
+
+        tele.envoyer({ type: 'rejouer' });
+        expect((await tele.recevoir()).erreur).toBe('partie_en_cours');
 
         tele.envoyer({ type: 'terminer' });
         expect((await tele.recevoir()).salle?.phase).toBe('salon');

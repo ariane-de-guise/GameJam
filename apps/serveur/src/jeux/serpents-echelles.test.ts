@@ -74,16 +74,16 @@ describe('plateaux', () => {
 });
 
 describe('partie', () => {
-    it('place tout le monde sur la case 1 et choisit un plateau', () => {
+    it('place tout le monde au pied du plateau et choisit un plateau', () => {
         const etat = jeu.creer(
             ['a', 'b', 'c'],
             aleaScripte([2]),
         ) as EtatSerpents;
         expect(etat.sauts).toBe(PLATEAUX[2]);
-        expect(etat.positions).toEqual({ a: 1, b: 1, c: 1 });
+        expect(etat.positions).toEqual({ a: 0, b: 0, c: 0 });
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
-        expect(jeu.vuePrivee(etat, 'b')).toEqual({ position: 1 });
+        expect(jeu.vuePrivee(etat, 'b')).toEqual({ position: 0 });
         expect(jeu.vuePrivee(etat, 'inconnu')).toEqual({ position: null });
         expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({ type: 'lancer' });
     });
@@ -172,7 +172,7 @@ describe('réglages', () => {
         });
         expect(
             (jeu.creer(['a', 'b'], ALEA_REEL) as EtatSerpents).regles,
-        ).toEqual({ exacte: 1 });
+        ).toEqual({ exacte: 1, six: 1, depart: 0 });
     });
 
     it('laisse gagner en dépassant quand le lancer exact n’est pas exigé', () => {
@@ -196,5 +196,90 @@ describe('réglages', () => {
         expect('etat' in libre && (libre.etat as EtatSerpents).gagnant).toBe(
             'a',
         );
+    });
+});
+
+describe('variantes', () => {
+    it('rebondit sur la dernière case', () => {
+        const etat = lancer(
+            etatDe({
+                positions: { a: ARRIVEE - 2, b: 1 },
+                regles: { exacte: 2 },
+                sauts: {},
+            }),
+            'a',
+            5,
+        );
+        expect(etat.positions.a).toBe(ARRIVEE - 3);
+        expect(
+            lancer(
+                etatDe({
+                    positions: { a: ARRIVEE - 2, b: 1 },
+                    regles: { exacte: 2 },
+                }),
+                'a',
+                2,
+            ).gagnant,
+        ).toBe('a');
+    });
+
+    it('ne fait pas rejouer sur un 6 quand la règle est retirée', () => {
+        expect(
+            lancer(etatDe({ regles: { six: 0 }, sauts: {} }), 'a', 6).tour,
+        ).toBe(1);
+    });
+
+    it('exige un 6 pour entrer sur le plateau', () => {
+        const regles = { depart: 1 };
+        const dehors = { a: 0, b: 0 };
+        expect(
+            lancer(etatDe({ regles, sauts: {}, positions: dehors }), 'a', 3)
+                .positions.a,
+        ).toBe(0);
+        expect(
+            lancer(etatDe({ regles, sauts: {}, positions: dehors }), 'a', 6)
+                .positions.a,
+        ).toBe(6);
+        expect(
+            lancer(
+                etatDe({ regles, sauts: {}, positions: { a: 5, b: 0 } }),
+                'a',
+                3,
+            ).positions.a,
+        ).toBe(8);
+    });
+
+    it('part du pied du plateau : un premier 3 mène à la case 3', () => {
+        expect(
+            lancer(etatDe({ sauts: {}, positions: { a: 0, b: 0 } }), 'a', 3)
+                .positions.a,
+        ).toBe(3);
+    });
+
+    it('propose des préréglages valides', () => {
+        for (const prereglage of jeu.prereglages ?? []) {
+            expect(
+                (
+                    jeu.creer(
+                        ['a', 'b'],
+                        ALEA_REEL,
+                        prereglage.reglages,
+                    ) as EtatSerpents
+                ).regles,
+            ).toEqual(prereglage.reglages);
+        }
+    });
+});
+
+describe('bilan', () => {
+    it('donne la case atteinte par chacun', () => {
+        expect(
+            jeu.bilan(etatDe({ positions: { a: 100, b: 42 }, gagnant: 'a' })),
+        ).toEqual({
+            lignes: {
+                a: { points: 100, texte: 'case 100' },
+                b: { points: 42, texte: 'case 42' },
+            },
+        });
     });
 });

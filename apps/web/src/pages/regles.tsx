@@ -5,7 +5,7 @@ const ANNEAU =
     'outline-offset-[0.2rem] focus:outline-[0.3rem] focus:outline-lien';
 const BOUTON = `rounded-[0.9rem] border-[0.15rem] border-encre px-[1.5rem] py-[0.6rem] font-titre text-2xl font-extrabold ${ANNEAU}`;
 
-export type ModeRegles = 'texte' | 'video' | null;
+export type ModeRegles = 'texte' | 'video' | 'reglages' | null;
 
 export function VideoTele({
     jeu,

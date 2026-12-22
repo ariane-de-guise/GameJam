@@ -5,15 +5,18 @@ import {
     type Alea,
     type Echeance,
     type Tour,
+    accorder,
     definirJeu,
     lireChamp,
     type OptionJeu,
+    type Prereglage,
     type Reglages,
     lireReglages,
 } from './jeu.ts';
 import { MOTS_DU_FIL } from './mots-du-fil.ts';
 
 export const CASES = 25;
+export const NOMS_EQUIPES = ['Corail', 'Azur'];
 export const NEUTRE = 2;
 export const PIEGE = 3;
 export const DELAI_INDICE_MS = 180_000;
@@ -58,6 +61,43 @@ export const REGLAGES: OptionJeu[] = [
             { valeur: 300000, nom: '5 min' },
         ],
         defaut: DELAI_DEVINE_MS,
+    },
+    {
+        id: 'pieges',
+        nom: 'Pièges sur la grille',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 2, nom: '2' },
+            { valeur: 3, nom: '3' },
+        ],
+        defaut: 1,
+    },
+];
+
+export const PREREGLAGES: Prereglage[] = [
+    {
+        id: 'classique',
+        nom: 'Classique',
+        description: 'Trois minutes par indice, un seul piège.',
+        reglages: { indice: 180000, devine: 180000, pieges: 1 },
+    },
+    {
+        id: 'eclair',
+        nom: 'Éclair',
+        description: 'Une minute pour tout : on ne réfléchit pas, on fonce.',
+        reglages: { indice: 60000, devine: 60000, pieges: 1 },
+    },
+    {
+        id: 'champ-de-mines',
+        nom: 'Champ de mines',
+        description: 'Trois pièges sur la grille.',
+        reglages: { indice: 180000, devine: 180000, pieges: 3 },
+    },
+    {
+        id: 'tranquille',
+        nom: 'Tranquille',
+        description: 'Cinq minutes pour chaque étape.',
+        reglages: { indice: 300000, devine: 300000, pieges: 1 },
     },
 ];
 
@@ -109,11 +149,12 @@ export function restants(etat: EtatFil, equipe: number): number {
 
 function commencer(etat: EtatFil, alea: Alea): EtatFil {
     const premiere = alea.entier(2);
+    const pieges = etat.regles.pieges as number;
     const couleurs = [
         ...Array.from({ length: 9 }, () => premiere),
         ...Array.from({ length: 8 }, () => 1 - premiere),
-        ...Array.from({ length: 7 }, () => NEUTRE),
-        PIEGE,
+        ...Array.from({ length: 8 - pieges }, () => NEUTRE),
+        ...Array.from({ length: pieges }, () => PIEGE),
     ];
     return {
         ...etat,
@@ -150,9 +191,6 @@ function donnerIndice(
     const type = lireChamp(coup, 'type');
     const saisie = lireChamp(coup, 'mot');
     const nombre = lireChamp(coup, 'nombre');
-    if (type === 'passer') {
-        return { etat: passerLaMain(etat, { joueur, action: 'passe' }) };
-    }
     if (
         type !== 'indice' ||
         typeof saisie !== 'string' ||
@@ -323,6 +361,7 @@ export const filRouge = definirJeu<EtatFil>({
     joueursMin: 4,
     joueursMax: 10,
     options: REGLAGES,
+    prereglages: PREREGLAGES,
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
         regles: reglages,
         ordre: joueurs,
@@ -371,7 +410,39 @@ export const filRouge = definirJeu<EtatFil>({
         if (etat.phase === 'equipes') {
             return { type: 'commencer' };
         }
-        return etat.phase === 'indice' ? { type: 'passer' } : null;
+        return null;
     },
     echeance,
+    bilan: (etat) => {
+        const trouves = (equipe: number) =>
+            etat.cle.filter(
+                (couleur, rang) => couleur === equipe && etat.reveles[rang],
+            ).length;
+        const total = (equipe: number) =>
+            etat.cle.filter((couleur) => couleur === equipe).length;
+        return {
+            lignes: Object.fromEntries(
+                etat.ordre.map((joueur) => {
+                    const equipe = etat.equipes[joueur] as number;
+                    return [
+                        joueur,
+                        {
+                            points: trouves(equipe),
+                            texte: NOMS_EQUIPES[equipe] as string,
+                            detail: etat.guides.includes(joueur)
+                                ? 'guide'
+                                : 'équipier',
+                        },
+                    ];
+                }),
+            ),
+            equipes: [0, 1].map((equipe) => ({
+                nom: NOMS_EQUIPES[equipe] as string,
+                joueurs: membres(etat, equipe),
+                texte: `${accorder(trouves(equipe), 'mot')} sur ${String(total(equipe))}`,
+                gagnante: etat.gagnante === equipe,
+            })),
+            gagnants: membres(etat, etat.gagnante as number),
+        };
+    },
 });

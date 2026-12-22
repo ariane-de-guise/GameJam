@@ -71,9 +71,9 @@ export const FICHES: Record<string, Fiche> = {
         description:
             'Chaque nuit, les loups-garous dévorent un villageois. Chaque jour, le village débat et élimine un suspect. Le téléviseur fait le narrateur, chacun garde son rôle secret.',
         etapes: [
-            'La nuit, la voyante, les loups et la sorcière agissent en secret sur leur cellulaire.',
+            'La nuit, les loups et les rôles à pouvoir agissent en secret sur leur cellulaire. Tu choisis les rôles en jeu dans les réglages.',
             'Le jour, on découvre les morts, on débat, puis on vote.',
-            'Le village gagne si tous les loups meurent ; les loups gagnent dès qu’ils sont aussi nombreux que les autres.',
+            'Le village gagne si tous les loups meurent ; les loups gagnent quand ils ont dévoré tous les autres.',
         ],
     },
     'songe-creux': {

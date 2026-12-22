@@ -10,6 +10,8 @@ import {
     creerPaquetSP,
     estJouable,
     sansPitie as jeu,
+    PRIME_PAR_ELIMINE,
+    valeurDeCarte,
 } from './sans-pitie.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
@@ -38,6 +40,9 @@ function etatDe(surcharge: Partial<EtatSP> = {}): EtatSP {
         oubli: null,
         elimines: [],
         gagnant: null,
+        ecartees: [],
+        manche: 1,
+        points: { a: 0, b: 0, c: 0 },
         dernier: null,
         ...surcharge,
     };
@@ -65,10 +70,10 @@ const PIOCHER = { type: 'piocher' };
 const reserve = () => [k('peche', 'nombre', 1), k('peche', 'nombre', 2)];
 
 describe('paquet', () => {
-    it('compte 164 cartes distinctes, dont 24 jokers sans couleur', () => {
+    it('compte 168 cartes distinctes, dont 24 jokers sans couleur', () => {
         const paquet = creerPaquetSP();
-        expect(paquet).toHaveLength(164);
-        expect(new Set(paquet.map((carte) => carte.id)).size).toBe(164);
+        expect(paquet).toHaveLength(168);
+        expect(new Set(paquet.map((carte) => carte.id)).size).toBe(168);
         expect(paquet.filter((carte) => carte.couleur === null)).toHaveLength(
             24,
         );
@@ -95,7 +100,7 @@ describe('début de partie', () => {
         expect(etat.defausse).toHaveLength(1);
         expect(etat.defausse[0]?.genre).toBe('nombre');
         expect(etat.couleur).toBe(etat.defausse[0]?.couleur);
-        expect(etat.pioche).toHaveLength(164 - 3 * MAIN_DE_DEPART - 1);
+        expect(etat.pioche).toHaveLength(168 - 3 * MAIN_DE_DEPART - 1);
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
     });
@@ -417,7 +422,7 @@ describe('sans pitié : élimination à 25 cartes', () => {
             k('peche', 'nombre', 1),
         );
 
-    it('élimine sous une pénalité et remet les cartes dans la pioche', () => {
+    it('élimine sous une pénalité et met la main de côté', () => {
         const etat = suite(
             etatDe({
                 mains: { a: grosseMain(), b: reserve(), c: reserve() },
@@ -431,7 +436,8 @@ describe('sans pitié : élimination à 25 cartes', () => {
         expect(etat.actifs).toEqual(['b', 'c']);
         expect(etat.elimines).toEqual(['a']);
         expect(etat.mains.a).toEqual([]);
-        expect(etat.pioche).toHaveLength(LIMITE_DE_CARTES + 1);
+        expect(etat.pioche).toHaveLength(0);
+        expect(etat.ecartees).toHaveLength(LIMITE_DE_CARTES + 1);
         expect(etat.tour).toBe('b');
         expect(etat.gagnant).toBeNull();
         expect(etat.dernier).toMatchObject({ action: 'elimine', nombre: 26 });
@@ -488,7 +494,14 @@ describe('fin de partie', () => {
         const sept = k('azur', 'nombre', 7);
         const parSept = suite(
             etatDe({
-                mains: { a: [sept], b: reserve(), c: [k('peche', 'passe')] },
+                ordre: ['a', 'b', 'c', 'd'],
+                points: { a: 0, b: 0, c: 0, d: 0 },
+                mains: {
+                    a: [sept],
+                    b: reserve(),
+                    c: [k('peche', 'passe')],
+                    d: [],
+                },
                 elimines: ['d'],
             }),
             'a',
@@ -496,6 +509,17 @@ describe('fin de partie', () => {
         );
         expect(parSept.gagnant).toBe('a');
         expect(jeu.classement(parSept)).toEqual(['a', 'c', 'b', 'd']);
+        expect(parSept.points).toEqual({
+            a: valeurDesMains(parSept, ['b', 'c']) + PRIME_PAR_ELIMINE,
+            b: 0,
+            c: 0,
+            d: 0,
+        });
+        expect(parSept.points.a).toBeGreaterThan(PRIME_PAR_ELIMINE + 20);
+        expect(jeu.bilan(parSept).lignes).toMatchObject({
+            a: { points: parSept.points.a },
+            d: { points: 0, texte: '0 pt' },
+        });
 
         const defausse = k('azur', 'defausse');
         const parDefausse = suite(
@@ -703,6 +727,11 @@ describe('vues', () => {
             tailles: { a: 2, b: 2, c: 0 },
             elimines: [],
             limite: LIMITE_DE_CARTES,
+            manche: 1,
+            manches: 1,
+            points: { a: 0, b: 0, c: 0 },
+            gagnant: null,
+            rangs: null,
             dernier: null,
         });
         expect(jeu.vuePrivee(etat, 'a')).toEqual({
@@ -777,5 +806,124 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('manches', () => {
+    const TROIS = { ...lireReglages(jeu.options, null), manches: 3 };
+    const derniere = k('azur', 'nombre', 4);
+    const avantLaFin = (surcharge: Partial<EtatSP> = {}) =>
+        etatDe({
+            regles: TROIS,
+            mains: { a: [derniere], b: reserve(), c: [k('peche', 'passe')] },
+            ...surcharge,
+        });
+
+    it('attend un joueur pour lancer la manche suivante', () => {
+        const fin = suite(avantLaFin(), 'a', jouer(derniere));
+        expect(fin.gagnant).toBe('a');
+        const butin = valeurDesMains(fin, ['b', 'c']);
+        expect(fin.points).toEqual({ a: butin, c: 0, b: 0 });
+        expect(jeu.classement(fin)).toBeNull();
+        expect(jeu.attendus(fin)).toEqual(['a', 'b', 'c']);
+        expect(jeu.coupAutomatique?.(fin, 'b')).toBeNull();
+        expect(jeu.vuePublique(fin)).toMatchObject({
+            manche: 1,
+            manches: 3,
+            gagnant: 'a',
+            rangs: ['a', 'c', 'b'],
+        });
+        expect(refus(fin, 'b', { type: 'piocher' })).toBe('coup_invalide');
+
+        const suivante = suite(fin, 'c', { type: 'suite' });
+        expect(suivante).toMatchObject({
+            manche: 2,
+            gagnant: null,
+            tour: 'a',
+            points: { a: butin, c: 0, b: 0 },
+            elimines: [],
+            actifs: ['a', 'b', 'c'],
+        });
+        expect(suivante.mains.b).toHaveLength(7);
+        expect(jeu.attendus(suivante)).toEqual(['a']);
+    });
+
+    it('classe au total des points après la dernière manche', () => {
+        const fin = suite(
+            avantLaFin({ manche: 3, points: { a: 0, b: 400, c: 200 } }),
+            'a',
+            jouer(derniere),
+        );
+        expect(fin.points).toEqual({
+            a: valeurDesMains(fin, ['b', 'c']),
+            b: 400,
+            c: 200,
+        });
+        expect(jeu.classement(fin)).toEqual(['b', 'c', 'a']);
+        expect(jeu.attendus(fin)).toEqual([]);
+        expect(refus(fin, 'a', { type: 'suite' })).toBe('partie_terminee');
+        const egalite = suite(
+            avantLaFin({
+                manche: 3,
+                points: {
+                    a: 0,
+                    b: valeurDesMains(avantLaFin(), ['b', 'c']),
+                    c: 0,
+                },
+            }),
+            'a',
+            jouer(derniere),
+        );
+        expect(egalite.points.a).toBe(egalite.points.b);
+        expect(jeu.classement(egalite)).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('Inverse +4 à deux joueurs', () => {
+    it('retombe sur celui qui la pose', () => {
+        const joker = k(null, 'joker_inverse4');
+        const etat = suite(
+            etatDe({
+                ordre: ['a', 'b'],
+                actifs: ['a', 'b'],
+                points: { a: 0, b: 0 },
+                mains: { a: [joker, ...reserve()], b: reserve() },
+            }),
+            'a',
+            { type: 'jouer', carte: joker.id, couleur: 'menthe' },
+        );
+        expect(etat).toMatchObject({ tour: 'a', penalite: 4, sens: -1 });
+    });
+});
+
+function valeurDesMains(etat: EtatSP, joueurs: string[]): number {
+    return joueurs
+        .flatMap((joueur) => etat.mains[joueur] ?? [])
+        .reduce((somme, carte) => somme + valeurDeCarte(carte), 0);
+}
+
+describe('pointage officiel et cartes écartées', () => {
+    it('compte les chiffres à leur valeur, 20 pour une action, 50 pour un joker', () => {
+        expect(valeurDeCarte(k('azur', 'nombre', 7))).toBe(7);
+        expect(valeurDeCarte(k('azur', 'passe'))).toBe(20);
+        expect(valeurDeCarte(k(null, 'joker10', 10))).toBe(50);
+    });
+
+    it('remet en jeu les mains écartées au prochain remélange', () => {
+        const ecartee = k('menthe', 'nombre', 3);
+        const dessus = k('azur', 'nombre', 5);
+        const etat = suite(
+            etatDe({
+                mains: { a: [k('peche', 'nombre', 9)], b: [], c: [] },
+                pioche: [],
+                defausse: [dessus],
+                ecartees: [ecartee],
+            }),
+            'a',
+            PIOCHER,
+        );
+        expect(etat.ecartees).toEqual([]);
+        expect(etat.mains.a).toContain(ecartee);
+        expect(etat.defausse).toEqual([dessus]);
     });
 });

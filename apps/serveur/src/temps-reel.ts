@@ -36,6 +36,7 @@ const MESSAGES_PERMIS = {
         'quitter',
         'expulser',
         'lancer',
+        'rejouer',
         'terminer',
     ]),
     personnel: new Set([
@@ -45,6 +46,7 @@ const MESSAGES_PERMIS = {
         'expulser',
         'lancer',
         'coup',
+        'rejouer',
         'terminer',
         'quitter',
     ]),
@@ -195,6 +197,9 @@ export function brancherTempsReel(
                 break;
             case 'coup':
                 appliquer(compteId, salles.jouer(compteId, message.coup));
+                break;
+            case 'rejouer':
+                appliquer(compteId, salles.rejouer(compteId));
                 break;
             case 'terminer':
                 appliquer(compteId, salles.terminer(compteId));
