@@ -123,12 +123,9 @@ function Plateau({
                 if (position === undefined) {
                     return null;
                 }
-                const { x: colonne, y } = centre(Math.max(1, position));
-                const x = position === 0 ? colonne - 0.75 : colonne;
-                const decalage =
-                    position === 0
-                        ? 0
-                        : (rang - (joueurs.length - 1) / 2) * 0.16;
+                const { x, y: ligne } = centre(Math.max(1, position));
+                const y = position === 0 ? ligne + 0.2 : ligne;
+                const decalage = (rang - (joueurs.length - 1) / 2) * 0.16;
                 return (
                     <g key={joueur.id}>
                         <circle
