@@ -26,6 +26,7 @@ interface EtatFactice {
     nulle?: boolean;
     egal?: boolean;
     muet?: boolean;
+    tranche?: boolean;
 }
 
 const jeuFactice = definirJeu<EtatFactice>({
@@ -44,6 +45,9 @@ const jeuFactice = definirJeu<EtatFactice>({
         }
         if (type === 'egal' || type === 'muet') {
             return { etat: { ...etat, fini: true, [type]: true } };
+        }
+        if (type === 'tranche') {
+            return { etat: { ...etat, fini: true, egal: true, tranche: true } };
         }
         if (type === 'nulle') {
             return { etat: { ...etat, fini: true, nulle: true } };
@@ -68,6 +72,7 @@ const jeuFactice = definirJeu<EtatFactice>({
             ]),
         ),
         ...(etat.nulle ? { gagnants: [] } : {}),
+        ...(etat.tranche ? { departage: true } : {}),
     }),
 });
 
@@ -737,6 +742,9 @@ describe('victoires de la soirée', () => {
         reussite(salles.rejouer('tele'));
         reussite(salles.jouer('ines', { type: 'muet' }));
         expect(salle.victoires).toEqual({ j1: 2, j2: 1 });
+        reussite(salles.rejouer('tele'));
+        reussite(salles.jouer('ines', { type: 'tranche' }));
+        expect(salle.victoires).toEqual({ j1: 3, j2: 1 });
     });
 
     it('suit les gagnants que le jeu désigne, et oublie ceux qui partent', () => {

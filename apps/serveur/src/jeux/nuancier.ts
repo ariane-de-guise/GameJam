@@ -394,5 +394,8 @@ export const nuancier = definirJeu<EtatNuancier>({
             : null;
     },
     echeance,
-    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
+    bilan: (etat) => ({
+        ...bilanDePoints(etat.ordre, etat.points),
+        departage: true,
+    }),
 });

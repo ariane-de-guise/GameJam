@@ -64,6 +64,7 @@ export interface Bilan {
     equipes?: EquipeBilan[];
     faits?: string[];
     gagnants?: string[];
+    departage?: boolean;
 }
 
 export function accorder(

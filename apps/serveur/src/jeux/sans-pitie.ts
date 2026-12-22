@@ -691,5 +691,8 @@ export const sansPitie = definirJeu<EtatSP>({
             : { type: 'piocher' };
     },
 
-    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
+    bilan: (etat) => ({
+        ...bilanDePoints(etat.ordre, etat.points),
+        departage: true,
+    }),
 });

@@ -501,7 +501,10 @@ export function EcranSecoue({ salle }: PropsEcran) {
                     : 'Les mots de chacun'}
             </p>
             <p class="text-2xl text-ardoise">
-                Manche {vue.manche} de {vue.manches}
+                Manche {vue.manche}
+                {salle.partie.reglages.objectif
+                    ? ` · objectif ${String(salle.partie.reglages.objectif)} points`
+                    : ` de ${String(vue.manches)}`}
                 {vue.phase === 'recherche' &&
                     secondes !== null &&
                     ` · ${String(secondes)} s`}
@@ -645,7 +648,11 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
         <Cadre>
             <div class="flex items-center justify-between gap-2">
                 <p class="text-sm text-ardoise">
-                    Manche {vue.manche}/{vue.manches} · {vue.points[id] ?? 0} pt
+                    Manche {vue.manche}
+                    {salle.partie.reglages.objectif
+                        ? ''
+                        : `/${String(vue.manches)}`}{' '}
+                    · {vue.points[id] ?? 0} pt
                     {(vue.points[id] ?? 0) > 1 ? 's' : ''}
                     {vue.phase === 'recherche' && ` · +${String(provisoire)}`}
                     {vue.phase === 'recherche' &&
@@ -702,9 +709,11 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
                             coup({ type: 'suite' });
                         }}
                     >
-                        {vue.manche === vue.manches
-                            ? 'Voir le classement'
-                            : 'Manche suivante'}
+                        {salle.partie.reglages.objectif
+                            ? 'Continuer'
+                            : vue.manche === vue.manches
+                              ? 'Voir le classement'
+                              : 'Manche suivante'}
                     </Bouton>
                 </>
             )}

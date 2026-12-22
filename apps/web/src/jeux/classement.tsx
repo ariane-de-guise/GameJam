@@ -45,6 +45,7 @@ function rangs(classement: string[], bilan: Bilan | null): number[] {
         const points = bilan?.lignes[id]?.points ?? null;
         const egalite =
             precedent !== undefined &&
+            !bilan?.departage &&
             points !== null &&
             bilan?.lignes[precedent]?.points === points;
         places.push(egalite ? (places[rang - 1] as number) : rang + 1);

@@ -444,12 +444,13 @@ export class Salles {
             return;
         }
         partie.comptee = true;
-        const { lignes, gagnants } = partie.jeu.bilan(partie.etat);
+        const { lignes, gagnants, departage } = partie.jeu.bilan(partie.etat);
         const pointsDe = (joueur: string) => lignes[joueur]?.points ?? null;
         const tete = pointsDe(classement[0] as string);
         const premiers = classement.filter(
             (joueur, rang) =>
-                rang === 0 || (tete !== null && pointsDe(joueur) === tete),
+                rang === 0 ||
+                (!departage && tete !== null && pointsDe(joueur) === tete),
         );
         for (const gagnant of gagnants ?? premiers) {
             salle.victoires[gagnant] = (salle.victoires[gagnant] ?? 0) + 1;

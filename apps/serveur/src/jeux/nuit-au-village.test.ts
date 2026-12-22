@@ -1209,6 +1209,27 @@ describe('voleur', () => {
         expect(
             jeu.vuePrivee({ ...etat, phase: 'sorciere' }, 'g'),
         ).toMatchObject({ espionnage: [] });
+        expect(
+            jeu.vuePrivee({ ...etat, vivants: sans('g') }, 'g'),
+        ).toMatchObject({ espionnage: [] });
+    });
+
+    it('n’attend pas au second vote des amoureux opposés l’un à l’autre', () => {
+        const etat = etatDe({
+            phase: 'vote',
+            candidats: ['c', 'f'],
+            amoureux: ['c', 'f'],
+        });
+        expect(jeu.attendus(etat)).toEqual(sans('c', 'f'));
+        const vote = enchainer(
+            etat,
+            sans('c', 'f').map((joueur) => [
+                joueur,
+                { type: 'voter', cible: 'c' },
+            ]),
+        );
+        expect(vote.phase).toBe('verdict');
+        expect(vote.annonce).toEqual(['c', 'f']);
     });
 });
 

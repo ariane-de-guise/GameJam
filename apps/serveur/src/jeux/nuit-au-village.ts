@@ -825,10 +825,7 @@ function jouerDeJour(
     const votes = { ...etat.votes, [joueur]: cible };
     const vote = { ...etat, votes };
     return {
-        etat:
-            Object.keys(votes).length === etat.vivants.length
-                ? depouiller(vote, alea)
-                : vote,
+        etat: attendus(vote).length === 0 ? depouiller(vote, alea) : vote,
     };
 }
 
@@ -892,7 +889,18 @@ function attendus(etat: EtatVillage): string[] {
         chasseur: () => [etat.tireur as string],
         debat: () =>
             etat.vivants.filter((joueur) => !etat.prets.includes(joueur)),
-        vote: () => etat.vivants.filter((joueur) => !(joueur in etat.votes)),
+        vote: () =>
+            etat.vivants.filter(
+                (joueur) =>
+                    !(joueur in etat.votes) &&
+                    (etat.candidats.length > 0
+                        ? etat.candidats
+                        : etat.vivants
+                    ).some(
+                        (cible) =>
+                            cible !== joueur && !sAiment(etat, joueur, cible),
+                    ),
+            ),
         fini: () => [],
     };
     return listes[etat.phase]();
@@ -1085,6 +1093,7 @@ export const nuitAuVillage = definirJeu<EtatVillage>({
                     : [],
             espionnage:
                 role === 'fillette' &&
+                etat.vivants.includes(joueur) &&
                 etat.phase === 'loups' &&
                 !etat.pouvoirsPerdus
                     ? Object.values(etat.votesLoups)

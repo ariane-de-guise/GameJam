@@ -30,6 +30,7 @@ export interface Bilan {
         gagnante: boolean;
     }[];
     faits?: string[];
+    departage?: boolean;
 }
 
 export interface PartieVue {

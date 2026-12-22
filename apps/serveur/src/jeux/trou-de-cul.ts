@@ -455,5 +455,8 @@ export const trouDeCul = definirJeu<EtatTrou>({
             ? { type: 'jouer', cartes: [main[0]?.id] }
             : { type: 'passer' };
     },
-    bilan: (etat) => bilanDePoints(etat.ordre, etat.points),
+    bilan: (etat) => ({
+        ...bilanDePoints(etat.ordre, etat.points),
+        departage: true,
+    }),
 });
