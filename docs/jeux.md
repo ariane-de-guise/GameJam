@@ -377,29 +377,29 @@ Un jeu déclare ses réglages (`options` dans sa définition, type `OptionJeu`) 
 
 Sur la fiche du jeu, le téléviseur montre les formules en pastilles : en choisir une règle tout d'un coup. Le bouton « Réglages » ouvre un panneau où chaque réglage se change à la touche OK ; une combinaison qui ne correspond à aucune formule s'affiche « Sur mesure ». Le dernier choix fait pour un jeu est gardé par le téléviseur (`localStorage`). « Jouer » envoie les valeurs avec `lancer` ; le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`. La salle les garde aussi (`partie.reglages`) pour « Rejouer ».
 
-| Jeu                  | Réglages                                                                                      |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| Secoue-Lettres       | grille 4 × 4 ou 5 × 5, manches, temps de recherche, longueur minimale des mots                |
-| Le P'tit Bac         | manches, temps d'écriture, nombre de catégories                                               |
-| Mot Mystère          | longueur du mot, manches, essais, temps par manche                                            |
-| Gribouillis          | temps pour dessiner, dessins par joueur, lettres dévoilées ou non                             |
-| Abécé-Choc           | cartes au départ, manches à gagner, temps par tour                                            |
-| Fil Rouge            | temps pour l'indice, temps pour deviner, nombre de pièges (1 à 3, pris sur les mots neutres)  |
-| Entre Deux           | points pour gagner, temps pour le curseur                                                     |
-| Nuancier             | temps pour poser, nuances proposées au donneur, tours par joueur                              |
-| Nuit au Village      | nombre de loups, chaque rôle un à un, rôle des morts, égalité au vote, durée du débat, rythme |
-| Songe-Creux          | points pour gagner, images en main                                                            |
-| Géo-Flair            | manches, temps pour deviner                                                                   |
-| Sans Pitié           | cartes au départ, seuil d'élimination, manches                                                |
-| Rami des Fous        | programmes pour gagner                                                                        |
-| Trou de Cul          | manches                                                                                       |
-| Poker de Cuisine     | jetons au départ, rythme des blindes                                                          |
-| Magnats du Quartier  | argent au départ, salaire, durée de la partie                                                 |
-| Havre                | points pour gagner                                                                            |
-| Serpents et Échelles | arrivée (lancer exact, dépassement ou rebond), effet du 6, 6 obligatoire pour partir          |
-| Tuiles et Lettres    | mot refusé : on réessaie ou tour perdu                                                        |
-| Courtepointe         | primes de fin de partie                                                                       |
-| Panique au Chalet    | un, deux ou trois dés                                                                         |
+| Jeu                  | Réglages                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Secoue-Lettres       | grille 4 × 4 ou 5 × 5, manches, temps de recherche, longueur minimale des mots                           |
+| Le P'tit Bac         | manches, temps d'écriture, nombre de catégories                                                          |
+| Mot Mystère          | longueur du mot, manches, essais, temps par manche                                                       |
+| Gribouillis          | temps pour dessiner, dessins par joueur, lettres dévoilées ou non                                        |
+| Abécé-Choc           | cartes au départ, manches à gagner, temps par tour                                                       |
+| Fil Rouge            | temps pour l'indice, temps pour deviner, nombre de pièges (1 à 3, pris sur les mots neutres)             |
+| Entre Deux           | points pour gagner, temps pour le curseur                                                                |
+| Nuancier             | temps pour poser, nuances proposées au donneur, tours par joueur                                         |
+| Nuit au Village      | nombre de loups, chaque rôle un à un, capitaine, rôle des morts, égalité au vote, durée du débat, rythme |
+| Songe-Creux          | points pour gagner, images en main                                                                       |
+| Géo-Flair            | manches, temps pour deviner                                                                              |
+| Sans Pitié           | cartes au départ, seuil d'élimination, manches                                                           |
+| Rami des Fous        | programmes pour gagner                                                                                   |
+| Trou de Cul          | manches                                                                                                  |
+| Poker de Cuisine     | jetons au départ, rythme des blindes                                                                     |
+| Magnats du Quartier  | argent au départ, salaire, durée de la partie                                                            |
+| Havre                | points pour gagner                                                                                       |
+| Serpents et Échelles | arrivée (lancer exact, dépassement ou rebond), effet du 6, 6 obligatoire pour partir                     |
+| Tuiles et Lettres    | mot refusé : on réessaie ou tour perdu                                                                   |
+| Courtepointe         | primes de fin de partie                                                                                  |
+| Panique au Chalet    | un, deux ou trois dés                                                                                    |
 
 Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, couvrir une valeur autre que celle par défaut dans les tests, et compléter les formules qui doivent la fixer.
 
@@ -498,6 +498,7 @@ Second passage, le même jour, à la demande d'Ariane (« fix tous les écarts �
 - **Nuancier** : à égalité, le donneur le plus récent l'emporte.
 - **Fil Rouge** : le guide ne peut plus passer ; seul le temps écoulé lui fait perdre la main.
 - **Mot Mystère** : un mot déjà essayé peut être rejoué.
+- **Nuit au Village** : voleur (deux cartes de plus, `reserve`, phase `voleur` la première nuit), petite fille (`espionnage` dans la vue privée) et capitaine en réglage (phases `election` le premier matin et `succession` à sa mort, voix double, départage des égalités).
 - **Courtepointe** : variantes officielles Dynastie (trois manches, `cumul`) et Grand Duel (deux joueurs, 7 × 7, 48 dominos, `cote`).
 
 Ce qui reste différent du jeu d'origine, et pourquoi :
@@ -511,5 +512,5 @@ Ce qui reste différent du jeu d'origine, et pourquoi :
 - **Nuancier** : pose simultanée et bords qui se touchent : règles voulues par Ariane.
 - **Le Trou d'cul** : règles de la tablée d'Ariane.
 - **Serpents et Échelles** : le 6 fait rejouer, selon la tradition du jeu au dé (la version à roue de Hasbro n'a pas de dé).
-- **Nuit au Village** : le capitaine, la petite fille et le voleur du jeu de base ne sont pas proposés. Ce sont des rôles en plus, pas des règles modifiées.
+- **Nuit au Village** : la petite fille ne risque pas d'être surprise par les loups (autour d'une table, c'est un jeu de regards) : son cellulaire lui montre les proies visées, jamais les loups. Le voleur reçoit toujours sa carte : elle ne reste jamais hors du jeu, et il doit prendre un loup si aucun autre n'est en jeu.
 - **Fil Rouge** : la validité d'un indice est jugée par le programme, pas par le guide adverse.

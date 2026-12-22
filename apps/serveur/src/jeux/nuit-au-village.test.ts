@@ -16,8 +16,16 @@ const TEMPS = { type: 'temps' };
 const TOUS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
 function etatDe(surcharge: Partial<EtatVillage> = {}): EtatVillage {
+    const etat = etatSansCartes(surcharge);
+    return { ...etat, cartes: surcharge.cartes ?? Object.values(etat.roles) };
+}
+
+function etatSansCartes(surcharge: Partial<EtatVillage>): EtatVillage {
     return {
         regles: DEFAUTS,
+        cartes: [],
+        reserve: [],
+        capitaine: null,
         ordre: TOUS,
         roles: {
             a: 'loup',
@@ -148,6 +156,9 @@ describe('distribution des rôles', () => {
             amour: null,
             couple: [],
             interdit: null,
+            reserve: [],
+            permises: [],
+            espionnage: [],
         });
         expect(jeu.vuePrivee(etat, 'c')).toMatchObject({
             role: 'voyante',
@@ -1062,5 +1073,242 @@ describe('règles du livret', () => {
             { type: 'devorer', cible: 'g' },
         );
         expect(parLesLoups.pouvoirsPerdus).toBe(false);
+    });
+});
+
+describe('voleur', () => {
+    const AVEC_VOLEUR = { ...DEFAUTS, voleur: 1, fillette: 1 };
+    const nuitDuVoleur = (surcharge: Partial<EtatVillage> = {}) =>
+        etatDe({
+            phase: 'voleur',
+            roles: {
+                a: 'voleur',
+                b: 'loup',
+                c: 'voyante',
+                d: 'villageois',
+                e: 'villageois',
+                f: 'villageois',
+                g: 'fillette',
+            },
+            reserve: ['cupidon', 'loup'],
+            ...surcharge,
+        });
+
+    it('ajoute deux cartes et garde le voleur en jeu', () => {
+        const cartes = composer(6, AVEC_VOLEUR);
+        expect(cartes).toHaveLength(8);
+        expect(cartes).toContain('voleur');
+        expect(cartes).toContain('fillette');
+        expect(composer(6, DEFAUTS)).toHaveLength(6);
+        const places = new Set<boolean>();
+        for (let graine = 0; graine < 40; graine += 1) {
+            let tirage = graine;
+            const alea: Alea = {
+                entier: (borne) => {
+                    tirage = (tirage * 7919 + 13) % 104_729;
+                    return tirage % borne;
+                },
+            };
+            const melangees = composer(6, AVEC_VOLEUR);
+            const etat = jeu.creer(
+                ['a', 'b', 'c', 'd', 'e', 'f'],
+                alea,
+                AVEC_VOLEUR,
+            ) as EtatVillage;
+            expect(Object.values(etat.roles)).toContain('voleur');
+            expect(etat.reserve).toHaveLength(2);
+            expect([...etat.cartes].sort()).toEqual([...melangees].sort());
+            expect(jeu.vuePublique(etat)).toMatchObject({
+                composition: expect.arrayContaining(['voleur', 'fillette']),
+            });
+            places.add(etat.roles.a === 'voleur');
+        }
+        expect(places.size).toBe(2);
+    });
+
+    it('joue en premier, la première nuit seulement', () => {
+        const depart = nuitDuVoleur({ phase: 'roles', nuit: 0 });
+        const nuit = suite(depart, ARBITRE, TEMPS);
+        expect(nuit).toMatchObject({ phase: 'voleur', nuit: 1 });
+        expect(jeu.attendus(nuit)).toEqual(['a']);
+        expect(jeu.echeance?.(nuit)?.delaiMs).toBe(DELAIS_VILLAGE.voleur);
+        const lendemain = suite(
+            nuitDuVoleur({ phase: 'verdict', annonce: [] }),
+            'a',
+            { type: 'suite' },
+        );
+        expect(lendemain).toMatchObject({ phase: 'voyante', nuit: 2 });
+    });
+
+    it('échange sa carte contre une des deux cartes restantes', () => {
+        const etat = nuitDuVoleur();
+        expect(jeu.vuePrivee(etat, 'a')).toMatchObject({
+            reserve: ['cupidon', 'loup'],
+            permises: [-1, 0, 1],
+        });
+        expect(jeu.vuePrivee(etat, 'b')).toMatchObject({
+            reserve: [],
+            permises: [],
+        });
+        const cupidon = suite(etat, 'a', { type: 'voler', carte: 0 });
+        expect(cupidon.roles.a).toBe('cupidon');
+        expect(cupidon.reserve).toEqual(['voleur', 'loup']);
+        expect(cupidon.phase).toBe('cupidon');
+        const loup = suite(etat, 'a', { type: 'voler', carte: 1 });
+        expect(loup.roles.a).toBe('loup');
+        expect(loup.phase).toBe('voyante');
+        expect(jeu.vuePrivee(loup, 'a')).toMatchObject({ meute: ['a', 'b'] });
+        const garde = suite(etat, 'a', { type: 'voler', carte: -1 });
+        expect(garde.roles.a).toBe('voleur');
+        expect(garde.phase).toBe('voyante');
+        expect(suite(etat, ARBITRE, TEMPS).roles.a).toBe('voleur');
+        expect(refus(etat, 'a', { type: 'voler', carte: 2 })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(etat, 'a', { type: 'sonder', carte: 0 })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(etat, 'b', { type: 'voler', carte: 0 })).toBe(
+            'pas_ton_tour',
+        );
+    });
+
+    it('doit devenir loup-garou si les deux cartes sont des loups', () => {
+        const etat = nuitDuVoleur({ reserve: ['loup', 'loup'] });
+        expect(jeu.vuePrivee(etat, 'a')).toMatchObject({ permises: [0, 1] });
+        expect(refus(etat, 'a', { type: 'voler', carte: -1 })).toBe(
+            'coup_invalide',
+        );
+        expect(suite(etat, ARBITRE, TEMPS).roles.a).toBe('loup');
+    });
+
+    it('doit prendre le dernier loup-garou resté hors du jeu', () => {
+        const etat = nuitDuVoleur({
+            roles: {
+                a: 'voleur',
+                b: 'villageois',
+                c: 'voyante',
+                d: 'villageois',
+                e: 'villageois',
+                f: 'villageois',
+                g: 'fillette',
+            },
+            reserve: ['villageois', 'loup'],
+        });
+        expect(jeu.vuePrivee(etat, 'a')).toMatchObject({ permises: [1] });
+        expect(suite(etat, ARBITRE, TEMPS).roles.a).toBe('loup');
+    });
+
+    it('laisse la petite fille épier les proies des loups', () => {
+        const etat = nuitDuVoleur({ phase: 'loups', votesLoups: { b: 'd' } });
+        expect(jeu.vuePrivee(etat, 'g')).toMatchObject({ espionnage: ['d'] });
+        expect(jeu.vuePrivee(etat, 'c')).toMatchObject({ espionnage: [] });
+        expect(
+            jeu.vuePrivee({ ...etat, pouvoirsPerdus: true }, 'g'),
+        ).toMatchObject({ espionnage: [] });
+        expect(
+            jeu.vuePrivee({ ...etat, phase: 'sorciere' }, 'g'),
+        ).toMatchObject({ espionnage: [] });
+    });
+});
+
+describe('capitaine', () => {
+    const AVEC_CAPITAINE = { ...DEFAUTS, capitaine: 1 };
+    const village = (surcharge: Partial<EtatVillage> = {}) =>
+        etatDe({ regles: AVEC_CAPITAINE, ...surcharge });
+
+    it('est élu le premier matin, à la majorité relative', () => {
+        const matin = suite(village({ phase: 'aube', annonce: [] }), 'a', {
+            type: 'suite',
+        });
+        expect(matin).toMatchObject({ phase: 'election', capitaine: null });
+        expect(jeu.attendus(matin)).toEqual(TOUS);
+        expect(jeu.echeance?.(matin)?.delaiMs).toBe(DELAIS_VILLAGE.election);
+        expect(refus(matin, 'a', { type: 'voter', cible: 'b' })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(matin, 'a', { type: 'elire', cible: 'z' })).toBe(
+            'coup_invalide',
+        );
+        const enCours = suite(matin, 'a', { type: 'elire', cible: 'a' });
+        expect(jeu.attendus(enCours)).toEqual(sans('a'));
+        const elu = enchainer(
+            enCours,
+            sans('a').map((joueur) => [
+                joueur,
+                { type: 'elire', cible: joueur === 'b' ? 'a' : 'd' },
+            ]),
+        );
+        expect(elu).toMatchObject({ phase: 'debat', capitaine: 'd' });
+        expect(jeu.vuePublique(elu)).toMatchObject({ capitaine: 'd' });
+        expect(suite(enCours, ARBITRE, TEMPS).capitaine).toBe('a');
+        expect(suite(matin, ARBITRE, TEMPS)).toMatchObject({
+            phase: 'debat',
+            capitaine: 'a',
+        });
+        const soir = suite(village({ phase: 'verdict', annonce: [] }), 'a', {
+            type: 'suite',
+        });
+        expect(soir.phase).not.toBe('election');
+    });
+
+    it('vote double et départage les égalités', () => {
+        const vote = (votes: Record<string, string>) =>
+            suite(
+                village({ phase: 'vote', capitaine: 'c', votes }),
+                ARBITRE,
+                TEMPS,
+            ).annonce;
+        expect(vote({ c: 'a', d: 'b' })).toEqual(['a']);
+        expect(vote({ c: 'a', d: 'b', e: 'b' })).toEqual(['a']);
+        expect(vote({ c: 'f', d: 'a', e: 'a', g: 'a' })).toEqual(['a']);
+        expect(
+            suite(
+                village({
+                    phase: 'vote',
+                    capitaine: 'c',
+                    votes: { d: 'a', e: 'b' },
+                }),
+                ARBITRE,
+                TEMPS,
+            ).candidats,
+        ).toEqual(['a', 'b']);
+    });
+
+    it('désigne son successeur en mourant', () => {
+        const veuf = suite(
+            village({
+                phase: 'verdict',
+                capitaine: 'f',
+                vivants: sans('f'),
+                annonce: ['f'],
+                morts: [{ joueur: 'f', role: 'villageois', cause: 'vote' }],
+            }),
+            'a',
+            { type: 'suite' },
+        );
+        expect(veuf).toMatchObject({ phase: 'succession', retour: 'nuit' });
+        expect(jeu.attendus(veuf)).toEqual(['f']);
+        expect(refus(veuf, 'a', { type: 'nommer', cible: 'a' })).toBe(
+            'pas_ton_tour',
+        );
+        expect(refus(veuf, 'f', { type: 'nommer', cible: 'f' })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(veuf, 'f', { type: 'elire', cible: 'a' })).toBe(
+            'coup_invalide',
+        );
+        const suivant = suite(veuf, 'f', { type: 'nommer', cible: 'g' });
+        expect(suivant).toMatchObject({ capitaine: 'g', nuit: 2 });
+        expect(suite(veuf, ARBITRE, TEMPS)).toMatchObject({
+            capitaine: 'a',
+            nuit: 2,
+        });
+        const fini = {
+            ...suivant,
+            phase: 'fini',
+            gagnants: 'village',
+        } as const;
+        expect(jeu.bilan(fini).lignes.g?.detail).toContain('capitaine');
     });
 });

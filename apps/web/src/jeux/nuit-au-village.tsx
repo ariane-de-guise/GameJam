@@ -12,10 +12,13 @@ type Role =
     | 'chasseur'
     | 'cupidon'
     | 'garde'
-    | 'ancien';
+    | 'ancien'
+    | 'voleur'
+    | 'fillette';
 type Cause = 'loups' | 'poison' | 'vote' | 'chasseur' | 'chagrin';
 type Phase =
     | 'roles'
+    | 'voleur'
     | 'cupidon'
     | 'voyante'
     | 'garde'
@@ -23,6 +26,8 @@ type Phase =
     | 'sorciere'
     | 'aube'
     | 'chasseur'
+    | 'succession'
+    | 'election'
     | 'debat'
     | 'vote'
     | 'verdict'
@@ -47,6 +52,7 @@ interface VuePublique {
     gagnants: 'village' | 'loups' | 'amoureux' | 'personne' | null;
     candidats: string[];
     pouvoirsPerdus: boolean;
+    capitaine: string | null;
     composition: Role[];
     roles: Record<string, Role> | null;
 }
@@ -61,6 +67,9 @@ interface VuePrivee {
     amour: string | null;
     couple: string[];
     interdit: string | null;
+    reserve: Role[];
+    permises: number[];
+    espionnage: string[];
 }
 
 const NOMS_ROLES: Record<Role, string> = {
@@ -72,9 +81,15 @@ const NOMS_ROLES: Record<Role, string> = {
     cupidon: 'Cupidon',
     garde: 'Garde',
     ancien: 'Ancien',
+    fillette: 'Petite fille',
+    voleur: 'Voleur',
 };
 
-const TRACES: Record<Role | 'lune' | 'soleil', string> = {
+const TRACES: Record<Role | 'lune' | 'soleil' | 'capitaine', string> = {
+    voleur: 'M3 9c3-2 6-2 9 0 3-2 6-2 9 0v4c-3 3-6 3-9 0-3 3-6 3-9 0zM8 12h.01M16 12h.01',
+    fillette: 'M12 3a5 5 0 0 0-2 9.6V21h4v-8.4A5 5 0 0 0 12 3z',
+    capitaine:
+        'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
     loup: 'M4 3l4 5h8l4-5v10a8 8 0 0 1-16 0zM9 13h.01M15 13h.01M10 17l2 1 2-1',
     villageois: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
     voyante:
@@ -123,6 +138,8 @@ const FONDS_ROLES: Record<Role, string> = {
     cupidon: 'bg-peche',
     garde: 'bg-azur',
     ancien: 'bg-menthe',
+    voleur: 'bg-azur',
+    fillette: 'bg-lavande',
 };
 
 const ROLES_ANNONCES: Record<Role, string> = {
@@ -134,6 +151,8 @@ const ROLES_ANNONCES: Record<Role, string> = {
     cupidon: 'Cupidon',
     garde: 'le garde',
     ancien: 'l’ancien',
+    voleur: 'le voleur',
+    fillette: 'la petite fille',
 };
 
 const AIDES_ROLES: Record<Role, string> = {
@@ -148,6 +167,9 @@ const AIDES_ROLES: Record<Role, string> = {
         'La première nuit, tu unis deux joueurs : si l’un meurt, l’autre meurt de chagrin. Ensuite, tu es un simple villageois.',
     garde: 'Chaque nuit, tu protèges un joueur des loups, jamais le même deux nuits de suite. Tu peux te protéger toi-même.',
     ancien: 'Tu survis à la première attaque des loups. Le reste du temps, tu es un villageois.',
+    voleur: 'La première nuit, tu regardes les deux cartes restées hors du jeu et tu peux échanger la tienne contre l’une d’elles.',
+    fillette:
+        'La nuit, tu entrouvres les yeux : ton cellulaire te montre qui les loups visent, pas qui ils sont.',
 };
 
 const CAUSES: Record<Cause, string> = {
@@ -160,6 +182,9 @@ const CAUSES: Record<Cause, string> = {
 
 const RECITS: Record<Phase, string> = {
     roles: 'Chacun découvre son rôle en secret',
+    voleur: 'La nuit tombe. Le voleur fouille les cartes restantes',
+    succession: 'Le capitaine désigne son successeur',
+    election: 'Le village élit son capitaine',
     cupidon: 'La nuit tombe. Cupidon bande son arc',
     voyante: 'La voyante ouvre les yeux',
     garde: 'Le garde fait sa ronde',
@@ -173,7 +198,14 @@ const RECITS: Record<Phase, string> = {
     fini: 'Partie terminée',
 };
 
-const NUIT: Phase[] = ['cupidon', 'voyante', 'garde', 'loups', 'sorciere'];
+const NUIT: Phase[] = [
+    'voleur',
+    'cupidon',
+    'voyante',
+    'garde',
+    'loups',
+    'sorciere',
+];
 
 function epitaphe(joueurs: Participant[], mort: Mort): string {
     const role = mort.role ? ` : c’était ${ROLES_ANNONCES[mort.role]}` : '';
@@ -202,7 +234,7 @@ export function EcranVillage({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
     const secondes = useSecondes(salle.partie);
-    const deJour = ['debat', 'vote'].includes(vue.phase);
+    const deJour = ['debat', 'vote', 'election'].includes(vue.phase);
     const deNuit = NUIT.includes(vue.phase);
     const comptes = (Object.keys(NOMS_ROLES) as Role[])
         .map((role) => ({
@@ -264,6 +296,10 @@ export function EcranVillage({ salle }: PropsEcran) {
                     ` ${String(vue.prets.length)} joueur${vue.prets.length > 1 ? 's veulent' : ' veut'} passer au vote.`}
                 {vue.phase === 'chasseur' &&
                     ` ${pseudoDe(joueurs, vue.tireur ?? '')} choisit sa cible.`}
+                {vue.phase === 'election' &&
+                    ' Chacun vote sur son cellulaire. La voix du capitaine comptera double, et elle départage les égalités.'}
+                {vue.phase === 'succession' &&
+                    ` ${pseudoDe(joueurs, vue.capitaine ?? '')} choisit qui portera l’étoile.`}
                 {deNuit && ' Tout le village dort. Silence…'}
             </p>
             <ul class="grid flex-1 grid-cols-4 content-start gap-[0.8rem]">
@@ -278,7 +314,10 @@ export function EcranVillage({ salle }: PropsEcran) {
                     let etat = '';
                     if (mort) {
                         etat = role ? NOMS_ROLES[role] : 'mort';
-                    } else if (vue.phase === 'vote') {
+                    } else if (
+                        vue.phase === 'vote' ||
+                        vue.phase === 'election'
+                    ) {
                         etat = vue.votants.includes(joueur.id) ? 'a voté' : '';
                     } else if (vue.phase === 'roles') {
                         etat = vue.prets.includes(joueur.id) ? 'prêt' : '';
@@ -304,6 +343,12 @@ export function EcranVillage({ salle }: PropsEcran) {
                                     class={`truncate text-2xl font-bold ${mort ? 'line-through' : ''}`}
                                 >
                                     {joueur.pseudo}
+                                    {vue.capitaine === joueur.id && (
+                                        <Icone
+                                            trace="capitaine"
+                                            classe="ml-[0.4rem] h-[1.4rem] w-[1.4rem] text-lien"
+                                        />
+                                    )}
                                 </span>
                                 <span class="min-h-[1.5rem] truncate text-lg text-ardoise">
                                     {etat}
@@ -394,7 +439,13 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
             </span>
             {!enVie && 'Tu es mort : plus un mot !'}
             {secondes !== null &&
-                ['debat', 'vote', 'chasseur'].includes(vue.phase) &&
+                [
+                    'debat',
+                    'vote',
+                    'chasseur',
+                    'election',
+                    'succession',
+                ].includes(vue.phase) &&
                 `${String(secondes)} s`}
         </p>
     );
@@ -442,7 +493,92 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
                 : annonce(joueurs, vue) || `${RECITS[vue.phase]}.`}
         </p>
     );
-    if (enVie && vue.phase === 'cupidon' && role === 'cupidon') {
+    if (enVie && vue.phase === 'voleur' && role === 'voleur') {
+        corps = (
+            <>
+                <p class="font-semibold">
+                    {prive.permises.includes(-1)
+                        ? 'Deux cartes sont restées hors du jeu. Tu peux en prendre une.'
+                        : 'Il te faut un loup-garou : tu dois prendre cette carte.'}
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                    {prive.reserve.map((carte, rang) => (
+                        <button
+                            key={rang}
+                            type="button"
+                            disabled={!prive.permises.includes(rang)}
+                            class={`anim-pop flex flex-col items-center gap-1 rounded-2xl border-2 border-encre p-3 text-center font-semibold text-encre disabled:opacity-40 ${FONDS_ROLES[carte]}`}
+                            onClick={() => {
+                                coup({ type: 'voler', carte: rang });
+                            }}
+                        >
+                            <Icone trace={carte} classe="h-9 w-9" />
+                            {NOMS_ROLES[carte]}
+                        </button>
+                    ))}
+                </div>
+                {prive.permises.includes(-1) && (
+                    <Bouton
+                        variante="discret"
+                        surClic={() => {
+                            coup({ type: 'voler', carte: -1 });
+                        }}
+                    >
+                        Garder ma carte
+                    </Bouton>
+                )}
+            </>
+        );
+    } else if (
+        enVie &&
+        vue.phase === 'loups' &&
+        role === 'fillette' &&
+        prive.espionnage.length > 0
+    ) {
+        corps = (
+            <p class="font-semibold">
+                Tu entrouvres les yeux : les loups rôdent autour de{' '}
+                {[...new Set(prive.espionnage)]
+                    .map((cible) => pseudoDe(joueurs, cible))
+                    .join(' et ')}
+                .
+            </p>
+        );
+    } else if (vue.phase === 'succession' && vue.capitaine === id) {
+        corps = (
+            <>
+                <p class="font-semibold">
+                    Tu étais capitaine. Qui te succède ?
+                </p>
+                <Cibles
+                    joueurs={joueurs}
+                    cibles={vue.vivants}
+                    verbe="Nommer"
+                    surChoix={(cible) => {
+                        coup({ type: 'nommer', cible });
+                    }}
+                />
+            </>
+        );
+    } else if (enVie && vue.phase === 'election') {
+        corps = vue.votants.includes(id) ? (
+            <p class="font-semibold">Vote enregistré.</p>
+        ) : (
+            <>
+                <p class="font-semibold">
+                    Qui sera capitaine ? Sa voix comptera double.
+                </p>
+                <Cibles
+                    joueurs={joueurs}
+                    cibles={vue.vivants}
+                    verbe="Élire"
+                    surChoix={(cible) => {
+                        coup({ type: 'elire', cible });
+                    }}
+                />
+            </>
+        );
+    } else if (enVie && vue.phase === 'cupidon' && role === 'cupidon') {
         corps = (
             <>
                 <p class="font-semibold">
@@ -654,6 +790,12 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
                 >
                     Continuer
                 </Bouton>
+            )}
+            {vue.capitaine === id && enVie && (
+                <p class="text-sm">
+                    <Icone trace="capitaine" classe="mr-1 h-4 w-4" />
+                    Tu es capitaine : ta voix compte double.
+                </p>
             )}
             {prive.amour && (
                 <p class="text-sm">
