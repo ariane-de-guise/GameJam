@@ -368,6 +368,25 @@ describe('égalité au classement', () => {
         };
         expect(fini({ a: uni, b: orne, c: {} })).toEqual(['b', 'a', 'c']);
     });
+
+    it('annonce un départage, sauf quand tout est égal en tête', () => {
+        const uni: Domaine = { '1,0': carre('lac', 1), '2,0': carre('lac') };
+        const orne: Domaine = {
+            '1,0': carre('lac', 2),
+            '0,1': carre('mine'),
+            '0,2': carre('mine'),
+        };
+        expect(
+            jeu.bilan(
+                etatDe({ phase: 'fini', domaines: { a: uni, b: orne, c: {} } }),
+            ).departage,
+        ).toBe(true);
+        expect(
+            jeu.bilan(
+                etatDe({ phase: 'fini', domaines: { a: uni, b: uni, c: {} } }),
+            ).departage,
+        ).toBe(false);
+    });
 });
 
 describe('primes de fin de partie', () => {
