@@ -66,7 +66,7 @@ Jeu du domaine public : il garde son nom. 2 à 6 joueurs.
 - Il faut le compte exact pour atteindre la case 100 : sinon le pion ne bouge pas.
 - Le premier arrivé gagne ; les autres sont classés selon leur avancement.
 - Le plateau est tiré au sort parmi quatre, de 8 échelles et 8 serpents chacun. Aucune échelle ni aucun serpent ne commence là où un autre finit.
-- Variantes au choix : gagner en dépassant la case 100, y rebondir (on recule du surplus), un 6 qui ne fait pas rejouer, un 6 obligatoire pour quitter la case 1.
+- Variantes au choix : gagner en dépassant la case 100, y rebondir (on recule du surplus), un 6 qui ne fait pas rejouer, un 6 obligatoire pour entrer sur le plateau.
 - Coup automatique : le serveur lance le dé pour un joueur absent.
 
 ## Le Trou d'cul
