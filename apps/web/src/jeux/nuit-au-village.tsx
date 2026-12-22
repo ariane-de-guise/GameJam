@@ -44,7 +44,9 @@ interface VuePublique {
     votants: string[];
     votes: Record<string, string> | null;
     tireur: string | null;
-    gagnants: 'village' | 'loups' | 'amoureux' | null;
+    gagnants: 'village' | 'loups' | 'amoureux' | 'personne' | null;
+    candidats: string[];
+    pouvoirsPerdus: boolean;
     composition: Role[];
     roles: Record<string, Role> | null;
 }
@@ -250,6 +252,14 @@ export function EcranVillage({ salle }: PropsEcran) {
                 {annonce(joueurs, vue)}
                 {vue.phase === 'roles' &&
                     'Regarde ton cellulaire, à l’abri des regards.'}
+                {vue.phase === 'vote' &&
+                    vue.candidats.length > 0 &&
+                    ` Égalité ! Second vote entre ${vue.candidats
+                        .map((candidat) => pseudoDe(joueurs, candidat))
+                        .join(' et ')}.`}
+                {vue.pouvoirsPerdus &&
+                    !deNuit &&
+                    ' L’ancien est mort de la main du village : plus aucun pouvoir ne fonctionne.'}
                 {vue.phase === 'debat' &&
                     ` ${String(vue.prets.length)} joueur${vue.prets.length > 1 ? 's veulent' : ' veut'} passer au vote.`}
                 {vue.phase === 'chasseur' &&
@@ -359,7 +369,9 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
     const [couple, setCouple] = useState<string[]>([]);
     const id = moi.id ?? '';
     const enVie = vue.vivants.includes(id);
-    const autres = vue.vivants.filter((joueur) => joueur !== id);
+    const autres = vue.vivants.filter(
+        (joueur) => joueur !== id && joueur !== prive.amour,
+    );
     const { phase, nuit } = vue;
     useEffect(() => {
         setSauver(false);
@@ -579,7 +591,7 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
                 </p>
                 <Cibles
                     joueurs={joueurs}
-                    cibles={vue.vivants}
+                    cibles={autres}
                     verbe="Tirer sur"
                     surChoix={(cible) => {
                         coup({ type: 'tirer', cible });
@@ -609,10 +621,18 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
             <p class="font-semibold">Vote enregistré.</p>
         ) : (
             <>
-                <p class="font-semibold">Qui le village élimine-t-il ?</p>
+                <p class="font-semibold">
+                    {vue.candidats.length > 0
+                        ? 'Égalité : second vote, entre les ex æquo seulement.'
+                        : 'Qui le village élimine-t-il ?'}
+                </p>
                 <Cibles
                     joueurs={joueurs}
-                    cibles={autres}
+                    cibles={autres.filter(
+                        (joueur) =>
+                            vue.candidats.length === 0 ||
+                            vue.candidats.includes(joueur),
+                    )}
                     verbe="Voter contre"
                     surChoix={(cible) => {
                         coup({ type: 'voter', cible });

@@ -40,9 +40,11 @@ function etatDe(surcharge: Partial<EtatVillage> = {}): EtatVillage {
         protege: null,
         dernierProtege: null,
         ancienBlesse: false,
+        pouvoirsPerdus: false,
         morts: [],
         annonce: [],
         votes: {},
+        candidats: [],
         tireur: null,
         retour: 'debat',
         gagnants: null,
@@ -96,9 +98,10 @@ describe('distribution des rôles', () => {
             ].map((role) => roles.filter((autre) => autre === role).length);
         };
         expect(compte(5)).toEqual([1, 1, 0, 0, 3]);
-        expect(compte(6)).toEqual([2, 1, 1, 0, 2]);
-        expect(compte(7)).toEqual([2, 1, 1, 1, 2]);
-        expect(compte(9)).toEqual([3, 1, 1, 1, 3]);
+        expect(compte(6)).toEqual([1, 1, 1, 0, 3]);
+        expect(compte(7)).toEqual([1, 1, 1, 1, 3]);
+        expect(compte(8)).toEqual([2, 1, 1, 1, 3]);
+        expect(compte(11)).toEqual([2, 1, 1, 1, 6]);
         expect(compte(12)).toEqual([3, 1, 1, 1, 6]);
     });
 
@@ -109,7 +112,7 @@ describe('distribution des rôles', () => {
         expect(jeu.attendus(etat)).toEqual(TOUS);
         expect(jeu.classement(etat)).toBeNull();
         expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'roles-0-0',
+            cle: 'roles-0-0-0',
             delaiMs: DELAIS_VILLAGE.roles,
             joueur: ARBITRE,
             coup: TEMPS,
@@ -168,7 +171,15 @@ describe('distribution des rôles', () => {
             vivants: TOUS,
             votes: null,
             roles: null,
-            composition: composer(7),
+            composition: [
+                'loup',
+                'loup',
+                'voyante',
+                'sorciere',
+                'chasseur',
+                'villageois',
+                'villageois',
+            ],
         });
     });
 });
@@ -311,7 +322,7 @@ describe('jour', () => {
         expect(jeu.attendus(etat)).toEqual(TOUS);
         expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({ type: 'suite' });
         expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'aube-1-1',
+            cle: 'aube-1-1-0',
             delaiMs: DELAIS_VILLAGE.aube,
             joueur: ARBITRE,
             coup: TEMPS,
@@ -359,7 +370,8 @@ describe('jour', () => {
         });
         expect(suite(etat, ARBITRE, TEMPS)).toMatchObject({
             phase: 'debat',
-            vivants: sans('e'),
+            vivants: sans('e', 'a'),
+            annonce: ['a'],
             tireur: null,
         });
     });
@@ -380,8 +392,12 @@ describe('jour', () => {
         expect(suite(etat, ARBITRE, TEMPS).phase).toBe('vote');
     });
 
-    it('élimine le joueur le plus désigné, personne en cas d’égalité', () => {
-        const etat = etatDe({ phase: 'vote', vivants: ['a', 'c', 'd', 'g'] });
+    it('élimine le joueur le plus désigné, personne en cas d’égalité si la règle le dit', () => {
+        const etat = etatDe({
+            regles: { ...DEFAUTS, egalite: 0 },
+            phase: 'vote',
+            vivants: ['a', 'c', 'd', 'g'],
+        });
         expect(refus(etat, 'b', voter('a'))).toBe('pas_ton_tour');
         expect(refus(etat, 'a', { type: 'crier', cible: 'c' })).toBe(
             'coup_invalide',
@@ -478,8 +494,8 @@ describe('fin de partie', () => {
         });
     });
 
-    it('donne la victoire aux loups dès qu’ils sont aussi nombreux que les autres', () => {
-        const etat = suite(
+    it('ne donne la victoire aux loups que lorsqu’il ne reste qu’eux', () => {
+        const aEgalite = suite(
             etatDe({
                 phase: 'aube',
                 vivants: ['a', 'b', 'c', 'g'],
@@ -488,16 +504,40 @@ describe('fin de partie', () => {
             ARBITRE,
             TEMPS,
         );
+        expect(aEgalite).toMatchObject({ phase: 'debat', gagnants: null });
+        const etat = suite(
+            etatDe({ phase: 'aube', vivants: ['a', 'b'], annonce: ['f'] }),
+            ARBITRE,
+            TEMPS,
+        );
         expect(etat).toMatchObject({ phase: 'fini', gagnants: 'loups' });
         expect(jeu.classement(etat)).toEqual([
             'a',
             'b',
             'c',
-            'g',
             'd',
             'e',
             'f',
+            'g',
         ]);
+    });
+
+    it('ne fait gagner aucun camp quand plus personne n’est en vie', () => {
+        const fin = suite(
+            etatDe({
+                phase: 'chasseur',
+                vivants: [],
+                tireur: 'e',
+                retour: 'nuit',
+            }),
+            ARBITRE,
+            TEMPS,
+        );
+        expect(fin).toMatchObject({ phase: 'fini', gagnants: 'personne' });
+        expect(jeu.bilan(fin)).toMatchObject({
+            titre: 'Plus personne n’est en vie : aucun camp ne gagne',
+            gagnants: [],
+        });
     });
 });
 
@@ -880,5 +920,147 @@ describe('bilan', () => {
             gagnants: ['c', 'd', 'e', 'f', 'g'],
             lignes: { c: { texte: 'Voyante', detail: 'en vie' } },
         });
+    });
+});
+
+describe('règles du livret', () => {
+    it('fait revoter entre les ex æquo, puis n’élimine personne', () => {
+        const etat = etatDe({ phase: 'vote', vivants: ['a', 'c', 'd', 'g'] });
+        const second = enchainer(etat, [
+            ['a', voter('c')],
+            ['c', voter('a')],
+            ['d', voter('a')],
+            ['g', voter('c')],
+        ]);
+        expect(second).toMatchObject({
+            phase: 'vote',
+            votes: {},
+            candidats: ['a', 'c'],
+            vivants: ['a', 'c', 'd', 'g'],
+        });
+        expect(jeu.vuePublique(second)).toMatchObject({
+            candidats: ['a', 'c'],
+        });
+        expect(jeu.echeance?.(second)?.cle).toBe('vote-1-0-2');
+        expect(refus(second, 'd', voter('g'))).toBe('coup_invalide');
+        const encore = enchainer(second, [
+            ['a', voter('c')],
+            ['c', voter('a')],
+            ['d', voter('a')],
+            ['g', voter('c')],
+        ]);
+        expect(encore).toMatchObject({
+            phase: 'verdict',
+            annonce: [],
+            candidats: [],
+        });
+        const tranche = enchainer(second, [
+            ['a', voter('c')],
+            ['c', voter('a')],
+            ['d', voter('c')],
+            ['g', voter('c')],
+        ]);
+        expect(tranche).toMatchObject({ phase: 'verdict', annonce: ['c'] });
+    });
+
+    it('tire au sort la proie quand les loups ne s’accordent pas', () => {
+        const aube = jeu.jouer(
+            etatDe({
+                roles: { ...etatDe().roles, d: 'villageois' },
+                votesLoups: { a: 'f' },
+            }),
+            'b',
+            { type: 'devorer', cible: 'g' },
+            { entier: () => 1 },
+        );
+        expect('etat' in aube && (aube.etat as EtatVillage).annonce).toEqual([
+            'g',
+        ]);
+    });
+
+    it('interdit à un amoureux de s’en prendre à son aimé', () => {
+        const amoureux = ['a', 'f'];
+        expect(
+            refus(etatDe({ phase: 'vote', amoureux }), 'a', voter('f')),
+        ).toBe('coup_invalide');
+        expect(
+            refus(etatDe({ phase: 'loups', amoureux }), 'a', {
+                type: 'devorer',
+                cible: 'f',
+            }),
+        ).toBe('coup_invalide');
+        expect(
+            refus(
+                etatDe({
+                    phase: 'sorciere',
+                    amoureux: ['d', 'f'],
+                    victime: 'g',
+                }),
+                'd',
+                { type: 'potion', sauver: false, poison: 'f' },
+            ),
+        ).toBe('coup_invalide');
+        const tir = etatDe({
+            phase: 'chasseur',
+            tireur: 'e',
+            vivants: sans('e'),
+            amoureux: ['e', 'a'],
+        });
+        expect(refus(tir, 'e', { type: 'tirer', cible: 'a' })).toBe(
+            'coup_invalide',
+        );
+        expect(suite(tir, ARBITRE, TEMPS).annonce).toEqual(['b']);
+    });
+
+    it('retire leurs pouvoirs aux villageois quand le village tue l’ancien', () => {
+        const roles: EtatVillage['roles'] = {
+            ...etatDe().roles,
+            g: 'ancien',
+        };
+        const verdict = enchainer(
+            etatDe({ roles, phase: 'vote', vivants: ['a', 'c', 'e', 'g'] }),
+            [
+                ['a', voter('g')],
+                ['c', voter('g')],
+                ['e', voter('g')],
+                ['g', voter('a')],
+            ],
+        );
+        expect(verdict).toMatchObject({
+            phase: 'verdict',
+            annonce: ['g'],
+            pouvoirsPerdus: true,
+        });
+        expect(jeu.vuePublique(verdict)).toMatchObject({
+            pouvoirsPerdus: true,
+        });
+        const nuit = suite(verdict, 'a', { type: 'suite' });
+        expect(nuit.phase).toBe('voyante');
+        expect(jeu.attendus(nuit)).toEqual([]);
+        expect(jeu.echeance?.(nuit)?.delaiMs).toBe(DELAI_ROLE_ABSENT_MS);
+        const chasseurMort = suite(
+            etatDe({
+                roles,
+                pouvoirsPerdus: true,
+                phase: 'aube',
+                vivants: sans('e', 'g'),
+                annonce: ['e'],
+            }),
+            'a',
+            { type: 'suite' },
+        );
+        expect(chasseurMort).toMatchObject({ phase: 'debat', tireur: null });
+        const parLesLoups = suite(
+            etatDe({
+                roles,
+                ancienBlesse: true,
+                phase: 'loups',
+                votesLoups: { a: 'g' },
+                vivants: sans('d'),
+            }),
+            'b',
+            { type: 'devorer', cible: 'g' },
+        );
+        expect(parLesLoups.pouvoirsPerdus).toBe(false);
     });
 });

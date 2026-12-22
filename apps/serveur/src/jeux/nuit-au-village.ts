@@ -33,7 +33,7 @@ export type PhaseVillage =
     | 'vote'
     | 'verdict'
     | 'fini';
-export type Camp = 'village' | 'loups' | 'amoureux';
+export type Camp = 'village' | 'loups' | 'amoureux' | 'personne';
 
 export const DELAIS_VILLAGE: Record<Exclude<PhaseVillage, 'fini'>, number> = {
     roles: 30_000,
@@ -51,6 +51,7 @@ export const DELAIS_VILLAGE: Record<Exclude<PhaseVillage, 'fini'>, number> = {
 export const DELAI_ROLE_ABSENT_MS = 7_000;
 
 const AUTO = 2;
+const SECOND_VOTE = 2;
 const NUIT: PhaseNuit[] = ['cupidon', 'voyante', 'garde', 'loups', 'sorciere'];
 const ORDRE_ROLES: Role[] = [
     'loup',
@@ -76,7 +77,9 @@ const TITRES: Record<Camp, string> = {
     village: 'Le village a chassé les loups-garous',
     loups: 'Les loups-garous ont dévoré le village',
     amoureux: 'Les amoureux ont survécu à tout le monde',
+    personne: 'Plus personne n’est en vie : aucun camp ne gagne',
 };
+const FATALES_A_L_ANCIEN: Cause[] = ['vote', 'poison', 'chasseur'];
 
 export interface Mort {
     joueur: string;
@@ -122,10 +125,11 @@ export const REGLAGES: OptionJeu[] = [
         id: 'egalite',
         nom: 'Égalité au vote',
         choix: [
+            { valeur: SECOND_VOTE, nom: 'Second vote, puis personne' },
             { valeur: 0, nom: 'Personne ne meurt' },
             { valeur: 1, nom: 'Tirage au sort' },
         ],
-        defaut: 0,
+        defaut: SECOND_VOTE,
     },
     {
         id: 'debat',
@@ -209,19 +213,21 @@ export interface EtatVillage {
     protege: string | null;
     dernierProtege: string | null;
     ancienBlesse: boolean;
+    pouvoirsPerdus: boolean;
     morts: Mort[];
     annonce: string[];
     votes: Record<string, string>;
+    candidats: string[];
     tireur: string | null;
     retour: 'debat' | 'nuit';
     gagnants: Camp | null;
 }
 
 function loupsSelon(nombre: number): number {
-    if (nombre >= 9) {
+    if (nombre >= 12) {
         return 3;
     }
-    return nombre >= 6 ? 2 : 1;
+    return nombre >= 8 ? 2 : 1;
 }
 
 export function composer(nombre: number, regles: Reglages = DEFAUTS): Role[] {
@@ -263,6 +269,10 @@ function loups(etat: EtatVillage): string[] {
     return etat.vivants.filter((joueur) => etat.roles[joueur] === 'loup');
 }
 
+function sAiment(etat: EtatVillage, a: string, b: string): boolean {
+    return a !== b && etat.amoureux.includes(a) && etat.amoureux.includes(b);
+}
+
 function plusVote(votes: Record<string, string>, ordre: string[]): string[] {
     const comptes = ordre.map(
         (joueur) =>
@@ -290,6 +300,10 @@ function tuer(etat: EtatVillage, joueurs: string[], cause: Cause): EtatVillage {
     return {
         ...etat,
         vivants: etat.vivants.filter((joueur) => !partis.includes(joueur)),
+        pouvoirsPerdus:
+            etat.pouvoirsPerdus ||
+            (FATALES_A_L_ANCIEN.includes(cause) &&
+                joueurs.some((joueur) => etat.roles[joueur] === 'ancien')),
         morts: [
             ...etat.morts,
             ...joueurs.map((joueur) => acte(joueur, cause)),
@@ -358,6 +372,7 @@ function commencerNuit(etat: EtatVillage): EtatVillage {
             votesLoups: {},
             victime: null,
             votes: {},
+            candidats: [],
             tireur: null,
             protege: null,
             dernierProtege: etat.protege,
@@ -371,39 +386,57 @@ function coupleMixte(etat: EtatVillage): boolean {
     return camps.length === 2 && camps[0] !== camps[1];
 }
 
-function poursuivre(etat: EtatVillage, retour: 'debat' | 'nuit'): EtatVillage {
+function campGagnant(etat: EtatVillage): Camp | null {
     const meute = loups(etat).length;
+    if (etat.vivants.length === 0) {
+        return 'personne';
+    }
     if (
         etat.vivants.length === 2 &&
         coupleMixte(etat) &&
         etat.amoureux.every((joueur) => etat.vivants.includes(joueur))
     ) {
-        return { ...etat, phase: 'fini', gagnants: 'amoureux' };
+        return 'amoureux';
     }
-    if (meute === 0 || meute * 2 >= etat.vivants.length) {
-        return {
-            ...etat,
-            phase: 'fini',
-            gagnants: meute === 0 ? 'village' : 'loups',
-        };
+    if (meute === 0) {
+        return 'village';
+    }
+    return meute === etat.vivants.length ? 'loups' : null;
+}
+
+function poursuivre(etat: EtatVillage, retour: 'debat' | 'nuit'): EtatVillage {
+    const gagnants = campGagnant(etat);
+    if (gagnants !== null) {
+        return { ...etat, phase: 'fini', gagnants };
     }
     return retour === 'debat'
-        ? { ...etat, phase: 'debat', prets: [], votes: {}, tireur: null }
+        ? {
+              ...etat,
+              phase: 'debat',
+              prets: [],
+              votes: {},
+              candidats: [],
+              tireur: null,
+          }
         : commencerNuit(etat);
 }
 
 function apresLAnnonce(etat: EtatVillage): EtatVillage {
     const retour = etat.phase === 'aube' ? 'debat' : 'nuit';
-    const tireur = etat.annonce.find(
-        (joueur) => etat.roles[joueur] === 'chasseur',
-    );
+    const tireur = etat.pouvoirsPerdus
+        ? undefined
+        : etat.annonce.find((joueur) => etat.roles[joueur] === 'chasseur');
     return tireur
         ? { ...etat, phase: 'chasseur', tireur, retour }
         : poursuivre(etat, retour);
 }
 
-function devorer(etat: EtatVillage): EtatVillage {
-    const [designee] = plusVote(etat.votesLoups, etat.ordre);
+function devorer(etat: EtatVillage, alea: Alea): EtatVillage {
+    const designees = plusVote(etat.votesLoups, etat.ordre);
+    const designee =
+        designees.length > 1
+            ? designees[alea.entier(designees.length)]
+            : designees[0];
     return suiteDeNuit(
         {
             ...etat,
@@ -418,13 +451,22 @@ function devorer(etat: EtatVillage): EtatVillage {
 
 function depouiller(etat: EtatVillage, alea: Alea): EtatVillage {
     const designes = plusVote(etat.votes, etat.ordre);
+    const egalite = designes.length > 1;
+    if (
+        egalite &&
+        etat.regles.egalite === SECOND_VOTE &&
+        etat.candidats.length === 0
+    ) {
+        return { ...etat, votes: {}, candidats: designes };
+    }
     const condamnes =
-        designes.length > 1 && etat.regles.egalite === 1
+        egalite && etat.regles.egalite === 1
             ? [designes[alea.entier(designes.length)] as string]
             : designes;
     return {
         ...tuer(etat, condamnes.length === 1 ? condamnes : [], 'vote'),
         phase: 'verdict',
+        candidats: [],
     };
 }
 
@@ -433,6 +475,26 @@ function cibleVivante(etat: EtatVillage, coup: unknown): string | null {
     return typeof cible === 'string' && etat.vivants.includes(cible)
         ? cible
         : null;
+}
+
+function tirerAuHasard(etat: EtatVillage, alea: Alea): EtatVillage {
+    const tireur = etat.tireur as string;
+    const cibles = etat.vivants.filter(
+        (joueur) => !sAiment(etat, tireur, joueur),
+    );
+    return poursuivre(
+        {
+            ...(cibles.length === 0
+                ? etat
+                : tuer(
+                      etat,
+                      [cibles[alea.entier(cibles.length)] as string],
+                      'chasseur',
+                  )),
+            tireur: null,
+        },
+        etat.retour,
+    );
 }
 
 function jouerEnArbitre(
@@ -448,12 +510,12 @@ function jouerEnArbitre(
         cupidon: () => suiteDeNuit(etat, 'cupidon'),
         voyante: () => suiteDeNuit(etat, 'voyante'),
         garde: () => suiteDeNuit(etat, 'garde'),
-        loups: () => devorer(etat),
+        loups: () => devorer(etat, alea),
         sorciere: () => leverLeJour(etat, false, null),
         aube: () => apresLAnnonce(etat),
         verdict: () => apresLAnnonce(etat),
-        chasseur: () => poursuivre(etat, etat.retour),
-        debat: () => ({ ...etat, phase: 'vote', votes: {} }),
+        chasseur: () => tirerAuHasard(etat, alea),
+        debat: () => ({ ...etat, phase: 'vote', votes: {}, candidats: [] }),
         vote: () => depouiller(etat, alea),
     };
     return { etat: suites[etat.phase as Exclude<PhaseVillage, 'fini'>]() };
@@ -485,7 +547,8 @@ function empoisonner(
     const empoisonnee =
         typeof poison === 'string' &&
         etat.vivants.includes(poison) &&
-        poison !== joueur
+        poison !== joueur &&
+        !sAiment(etat, joueur, poison)
             ? poison
             : null;
     if (
@@ -515,6 +578,7 @@ function jouerDeNuit(
     etat: EtatVillage,
     joueur: string,
     coup: unknown,
+    alea: Alea,
 ): Tour<EtatVillage> {
     const type = lireChamp(coup, 'type');
     const cible = cibleVivante(etat, coup);
@@ -545,7 +609,12 @@ function jouerDeNuit(
         return { etat: suiteDeNuit({ ...etat, protege: cible }, 'garde') };
     }
     if (etat.phase === 'loups') {
-        if (type !== 'devorer' || !cible || etat.roles[cible] === 'loup') {
+        if (
+            type !== 'devorer' ||
+            !cible ||
+            etat.roles[cible] === 'loup' ||
+            sAiment(etat, joueur, cible)
+        ) {
             return { erreur: 'coup_invalide' };
         }
         const votesLoups = { ...etat.votesLoups, [joueur]: cible };
@@ -553,7 +622,7 @@ function jouerDeNuit(
         return {
             etat:
                 Object.keys(votesLoups).length === loups(etat).length
-                    ? devorer(vote)
+                    ? devorer(vote, alea)
                     : vote,
         };
     }
@@ -569,7 +638,7 @@ function jouerDeJour(
     const type = lireChamp(coup, 'type');
     const cible = cibleVivante(etat, coup);
     if (etat.phase === 'chasseur') {
-        if (type !== 'tirer' || !cible) {
+        if (type !== 'tirer' || !cible || sAiment(etat, joueur, cible)) {
             return { erreur: 'coup_invalide' };
         }
         return {
@@ -587,11 +656,23 @@ function jouerDeJour(
         return {
             etat:
                 prets.length * 2 > etat.vivants.length
-                    ? { ...etat, phase: 'vote', prets, votes: {} }
+                    ? {
+                          ...etat,
+                          phase: 'vote',
+                          prets,
+                          votes: {},
+                          candidats: [],
+                      }
                     : { ...etat, prets },
         };
     }
-    if (type !== 'voter' || !cible || cible === joueur) {
+    if (
+        type !== 'voter' ||
+        !cible ||
+        cible === joueur ||
+        sAiment(etat, joueur, cible) ||
+        (etat.candidats.length > 0 && !etat.candidats.includes(cible))
+    ) {
         return { erreur: 'coup_invalide' };
     }
     const votes = { ...etat.votes, [joueur]: cible };
@@ -638,24 +719,26 @@ function jouer(
             : { erreur: 'coup_invalide' };
     }
     return (NUIT as string[]).includes(etat.phase)
-        ? jouerDeNuit(etat, joueur, coup)
+        ? jouerDeNuit(etat, joueur, coup, alea)
         : jouerDeJour(etat, joueur, coup, alea);
 }
 
 function attendus(etat: EtatVillage): string[] {
-    const seul = (joueur: string | undefined | null) =>
-        joueur ? [joueur] : [];
+    const pouvoir = (role: Role) => {
+        const joueur = etat.pouvoirsPerdus ? undefined : vivant(etat, role);
+        return joueur ? [joueur] : [];
+    };
     const listes: Record<PhaseVillage, () => string[]> = {
         roles: () =>
             etat.ordre.filter((joueur) => !etat.prets.includes(joueur)),
-        cupidon: () => seul(vivant(etat, 'cupidon')),
-        voyante: () => seul(vivant(etat, 'voyante')),
-        garde: () => seul(vivant(etat, 'garde')),
+        cupidon: () => pouvoir('cupidon'),
+        voyante: () => pouvoir('voyante'),
+        garde: () => pouvoir('garde'),
         loups: () => loups(etat).filter((loup) => !(loup in etat.votesLoups)),
-        sorciere: () => seul(vivant(etat, 'sorciere')),
+        sorciere: () => pouvoir('sorciere'),
         aube: () => etat.ordre,
         verdict: () => etat.ordre,
-        chasseur: () => seul(etat.tireur),
+        chasseur: () => [etat.tireur as string],
         debat: () =>
             etat.vivants.filter((joueur) => !etat.prets.includes(joueur)),
         vote: () => etat.vivants.filter((joueur) => !(joueur in etat.votes)),
@@ -678,7 +761,7 @@ function echeance(etat: EtatVillage): Echeance | null {
         delaiMs = etat.regles.debat as number;
     }
     return {
-        cle: `${etat.phase}-${String(etat.nuit)}-${String(etat.morts.length)}`,
+        cle: `${etat.phase}-${String(etat.nuit)}-${String(etat.morts.length)}-${String(etat.candidats.length)}`,
         delaiMs,
         joueur: ARBITRE,
         coup: { type: 'temps' },
@@ -686,6 +769,9 @@ function echeance(etat: EtatVillage): Echeance | null {
 }
 
 function gagne(etat: EtatVillage, joueur: string): boolean {
+    if (etat.gagnants === 'personne') {
+        return false;
+    }
     return etat.gagnants === 'amoureux'
         ? etat.amoureux.includes(joueur)
         : (etat.roles[joueur] === 'loup') === (etat.gagnants === 'loups');
@@ -766,9 +852,11 @@ export const nuitAuVillage = definirJeu<EtatVillage>({
             protege: null,
             dernierProtege: null,
             ancienBlesse: false,
+            pouvoirsPerdus: false,
             morts: [],
             annonce: [],
             votes: {},
+            candidats: [],
             tireur: null,
             retour: 'debat',
             gagnants: null,
@@ -792,8 +880,10 @@ export const nuitAuVillage = definirJeu<EtatVillage>({
             prets: etat.prets,
             votants: Object.keys(etat.votes),
             votes: etat.phase === 'verdict' || fini ? etat.votes : null,
+            candidats: etat.candidats,
             tireur: etat.tireur,
             gagnants: etat.gagnants,
+            pouvoirsPerdus: etat.pouvoirsPerdus,
             composition: ORDRE_ROLES.flatMap((role) =>
                 Object.values(etat.roles).filter((autre) => autre === role),
             ),
@@ -817,10 +907,8 @@ export const nuitAuVillage = definirJeu<EtatVillage>({
                     ? etat.victime
                     : null,
             amour:
-                etat.amoureux.find(
-                    (autre) =>
-                        autre !== joueur && etat.amoureux.includes(joueur),
-                ) ?? null,
+                etat.amoureux.find((autre) => sAiment(etat, joueur, autre)) ??
+                null,
             couple: role === 'cupidon' ? etat.amoureux : [],
             interdit: role === 'garde' ? etat.dernierProtege : null,
         };

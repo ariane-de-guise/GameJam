@@ -73,7 +73,7 @@ export const FICHES: Record<string, Fiche> = {
         etapes: [
             'La nuit, les loups et les rôles à pouvoir agissent en secret sur leur cellulaire. Tu choisis les rôles en jeu dans les réglages.',
             'Le jour, on découvre les morts, on débat, puis on vote.',
-            'Le village gagne si tous les loups meurent ; les loups gagnent dès qu’ils sont aussi nombreux que les autres.',
+            'Le village gagne si tous les loups meurent ; les loups gagnent quand ils ont dévoré tous les autres.',
         ],
     },
     'songe-creux': {

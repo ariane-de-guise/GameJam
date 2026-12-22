@@ -60,7 +60,7 @@ Les jeux où l'on tape des mots font juger les réponses par un modèle de langa
 
 Jeu du domaine public : il garde son nom. 2 à 6 joueurs.
 
-- Plateau de 100 cases, parcouru en serpentin depuis le coin inférieur gauche. Tous les pions partent de la case 1.
+- Plateau de 100 cases, parcouru en serpentin depuis le coin inférieur gauche. Les pions partent hors du plateau (position 0) : un premier 3 mène à la case 3.
 - À son tour, le joueur lance un dé et avance d'autant. Au pied d'une échelle, il grimpe ; sur la tête d'un serpent, il glisse.
 - Un 6 fait rejouer.
 - Il faut le compte exact pour atteindre la case 100 : sinon le pion ne bouge pas.
@@ -115,7 +115,7 @@ Rami à programmes : chacun reçoit une carte-programme secrète qui décrit les
 - Victoire dès le cinquième programme, même avec des cartes en main.
 - Si la pioche et la défausse sont épuisées au moment de piocher, la manche se termine.
 - Coup automatique : piocher la carte cachée, jeter la dernière carte de la main.
-- Non repris : le changement de programme proposé après trois manches ratées.
+- À six joueurs, un troisième jeu de cartes s'ajoute (162 cartes), comme le recommande le livret au-delà de cinq joueurs.
 
 ## Poker de Cuisine
 
@@ -136,13 +136,13 @@ Poker à deux cartes fermées et cinq cartes communes, en tournoi, avec des jeto
 
 Jeu de défausse où chaque carte posée demande un mot : une liste est choisie, et l'on se débarrasse de ses cartes en donnant des réponses qui commencent par leurs lettres. 2 à 8 joueurs. Les listes (`apps/serveur/src/jeux/listes.ts`) sont les nôtres.
 
-- 80 cartes : 62 lettres, 2 jokers (★ : le mot commence par la lettre de son choix) et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes.
+- 78 cartes, comme le paquet de l'édition française : 62 lettres et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes. Le réglage « Jokers » en ajoute deux (★ : le mot commence par la lettre de son choix), comme dans l'édition anglaise.
 - Le premier joueur choisit une liste parmi trois ; son voisin commence. Aux manches suivantes, c'est le gagnant de la manche précédente qui choisit.
 - À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés ; « œ » compte pour « oe »), ou une carte Action, ou l'on pioche une carte et l'on passe.
 - Le mot est jugé par l'arbitre. Accepté, la carte est posée. Refusé, le joueur garde sa carte, pioche une carte et passe. Un mot déjà dit pour cette liste coûte aussi une carte.
 - Si l'arbitre ne peut pas juger, les autres joueurs votent pendant 20 secondes : le mot est refusé seulement si la majorité des votants le refuse.
 - 20 secondes par tour, 10 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.
-- Lettres à bonus : E, I, J, O donnent 1 carte de la pioche à un adversaire ; H, K, U, Y en donnent 2 ; Q, W, X, Z en donnent 3, réparties au choix.
+- Lettres à bonus, selon le livret français de 2021 : E, H, I, J, O, U donnent 1 carte de la pioche à un adversaire ; K, W, Y, Z en donnent 2 ; Q, X en donnent 3, réparties au choix. Le livret cite I et J aux deux niveaux : on a retenu le premier.
 - Si tous les joueurs piochent à la suite sans répondre (pioche volontaire ou temps écoulé), la liste est abandonnée : le joueur qui l'avait choisie en choisit une nouvelle parmi trois, et son voisin reprend.
 - **Demi-tour** : le sens du jeu change. **Halte** : le joueur suivant passe son tour. **Troc** : on échange sa main avec le joueur de son choix. **Nouvelle liste** : on choisit une nouvelle liste parmi trois, et le voisin reprend.
 - On ne finit pas sur une carte Action : la dernière carte posée est une lettre.
@@ -179,7 +179,7 @@ Une lettre, douze catégories, et trois minutes pour trouver une réponse par ca
 
 - À chaque manche, une lettre est tirée (les lettres trop rares sont écartées) avec douze catégories prises dans nos listes, jamais deux fois dans la partie.
 - Chacun écrit ses réponses sur son cellulaire ; elles sont gardées au fil de la saisie. La manche s'arrête au bout de 3 minutes, ou quand tout le monde a fini.
-- Une réponse doit commencer par la lettre (accents, majuscules et article initial ignorés). Celles qui le font sont jugées par l'arbitre en une fois.
+- Une réponse doit commencer par la lettre (accents et majuscules ignorés). L'article initial est retiré avant de regarder la lettre et ne peut donc jamais en tenir lieu : « la tuque » vaut pour T, pas pour L. Une réponse qu'un joueur a déjà donnée plus haut dans la même manche ne rapporte rien (`repetee`). Les réponses recevables sont jugées par l'arbitre en une fois.
 - L'arbitre du P'tit Bac reçoit des consignes plus sévères que celui d'Abécé-Choc (`severe` dans la demande d'arbitrage, `CONSIGNES_SEVERES` dans `arbitre.ts`), à la demande d'Ariane : dans le doute, il refuse.
 - Les réponses identiques d'une même catégorie forment un groupe, au singulier comme au pluriel (« fourmi » et « fourmis ») : l'arbitre ne reçoit qu'une question par groupe, et le verdict vaut pour tous ses membres.
 - Si l'arbitre ne peut pas juger, chaque joueur marque les réponses des autres qu'il refuse, pendant 90 secondes : une réponse est refusée si plus de la moitié des autres joueurs la refusent.
@@ -198,8 +198,8 @@ Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueur
 - Chaque mot formé rapporte la somme de ses lettres. Les cases de prime ne comptent que pour les tuiles posées ce tour-ci : lettre double ou triple, mot double ou triple (la case centrale double le premier mot). Poser ses sept tuiles d'un coup rapporte 50 points de plus.
 - Un joker prend la lettre qu'on lui donne et la garde ; il vaut zéro.
 - Au lieu de poser, on peut échanger des tuiles (tant qu'il en reste au moins sept dans le sac) ou passer.
-- Un coup refusé (placement interdit ou mot inconnu) ne coûte rien : on reprend ses tuiles et on rejoue.
-- La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.
+- Un mot refusé par le dictionnaire fait perdre le tour, comme le veut le règlement de la FISF (réglage « on réessaie » pour une table plus indulgente). Un placement interdit ne coûte rien : on reprend ses tuiles et on rejoue.
+- La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé trois fois de suite (`PASSES_POUR_FINIR`) : chacun perd alors la valeur de ses tuiles. Un tour perdu sur un mot refusé compte comme une passe ; un échange remet le compte à zéro.
 - Coup automatique : passer.
 
 ## Gribouillis
@@ -213,7 +213,7 @@ Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait
 - Le premier à trouver marque 100 points, le suivant 80, puis 60, puis 40 pour tous les autres. Le dessinateur marque 30 points par joueur qui a trouvé.
 - Le tour s'arrête quand tout le monde a trouvé ou à la fin du temps ; le mot est alors révélé.
 - Le plus de points à la fin gagne.
-- Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
+- Coup automatique : un dessinateur absent reçoit un mot au hasard ; un devineur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Fil Rouge
 
@@ -260,18 +260,20 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 
 Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaque nuit, et le village en élimine un chaque jour. 5 à 12 joueurs. Le téléviseur fait le narrateur ; chacun garde son rôle secret sur son cellulaire.
 
-- Rôles de la partie classique : 1 loup-garou jusqu'à 5 joueurs, 2 de 6 à 8, 3 à partir de 9 ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
+- Rôles de la partie classique : 1 loup-garou jusqu'à 7 joueurs, 2 de 8 à 11, 3 à 12 (jamais plus du quart de la tablée, comme le conseille le livret) ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
 - **Rôles au choix**, à la demande d'Ariane : les réglages fixent le nombre de loups (1 à 4, ou selon la tablée) et, rôle par rôle, la voyante, la sorcière, le chasseur, Cupidon, le garde et l'ancien. `composer` ne donne jamais aux loups la moitié de la tablée, et laisse tomber les derniers rôles demandés quand il n'y a pas assez de joueurs.
 - **Cupidon** unit deux joueurs la première nuit (lui compris s'il veut). Quand l'un meurt, l'autre meurt de chagrin. Un loup et un villageois amoureux gagnent ensemble s'ils sont les deux derniers en vie.
 - **Garde** : chaque nuit, il protège un joueur des loups, lui compris, jamais le même deux nuits de suite. La sorcière apprend alors que les loups n'ont fait aucune victime.
 - **Ancien** : il survit à la première attaque des loups.
 - Ordre de la nuit : Cupidon (première nuit), voyante, garde, loups, sorcière. Un rôle qui n'est pas dans la partie ne prend aucun temps.
-- Autres réglages : rôle des morts révélé ou gardé secret jusqu'à la fin, égalité au vote sans mort ou tirée au sort, durée du débat, rythme des autres moments.
-- **Nuit.** La voyante découvre le rôle d'un joueur. Les loups désignent chacun une proie : la plus désignée est attaquée (à égalité, la première dans l'ordre de la table). La sorcière apprend qui est attaqué ; elle peut le sauver avec sa potion de vie et tuer un joueur avec sa potion de mort, une seule fois chacune dans la partie.
+- Autres réglages : rôle des morts révélé ou gardé secret jusqu'à la fin, égalité au vote (second vote par défaut, sinon personne ou tirage au sort), durée du débat, rythme des autres moments.
+- **Nuit.** La voyante découvre le rôle d'un joueur. Les loups désignent chacun une proie : la plus désignée est attaquée (à égalité, tirage au sort entre les ex æquo). La sorcière apprend qui est attaqué ; elle peut le sauver avec sa potion de vie et tuer un joueur avec sa potion de mort, une seule fois chacune dans la partie.
 - Quand un rôle de la partie est mort, son moment de la nuit dure quand même quelques secondes, pour ne rien trahir.
-- **Jour.** Le téléviseur annonce les morts de la nuit et leur rôle. Le village débat (3 minutes, ou moins si la majorité des vivants demande le vote), puis chaque vivant vote contre un autre joueur. Le plus désigné est éliminé et son rôle révélé ; à égalité, personne ne l'est.
-- **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes).
-- Le village gagne quand tous les loups-garous sont morts. Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres vivants.
+- **Jour.** Le téléviseur annonce les morts de la nuit et leur rôle. Le village débat (3 minutes, ou moins si la majorité des vivants demande le vote), puis chaque vivant vote contre un autre joueur. Le plus désigné est éliminé et son rôle révélé ; à égalité, un second vote oppose les seuls ex æquo (`candidats`), et si l'égalité persiste personne n'est éliminé.
+- **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes, puis une cible au hasard : le tir n'est pas facultatif).
+- **Ancien, suite.** S'il est tué par le vote, le poison ou le chasseur, tous les villageois perdent leurs pouvoirs jusqu'à la fin (`pouvoirsPerdus`) : voyante, garde et sorcière gardent leur moment de nuit sans pouvoir agir, et le chasseur ne tire plus.
+- **Amoureux.** Un amoureux ne peut ni voter contre son aimé, ni le dévorer, l'empoisonner ou lui tirer dessus.
+- Le village gagne quand tous les loups-garous sont morts. Les loups gagnent quand il ne reste qu'eux. S'il ne reste personne (un chasseur peut tout emporter), aucun camp ne gagne.
 - Les morts ne parlent plus et ne votent plus.
 - Coup automatique : un joueur absent est tenu pour prêt au début et laisse passer les annonces ; aucun choix n'est fait à sa place, et chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
 
@@ -284,8 +286,8 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 - Le conteur choisit une de ses images et lui donne un titre libre (80 caractères au plus ; 2 minutes, sinon son tour passe). Chaque autre joueur choisit dans sa main l'image qui va le mieux avec ce titre (90 secondes, sinon sa première image est prise).
 - Les images sont mélangées et montrées au téléviseur. Chacun, sauf le conteur, vote pour celle qu'il croit être celle du conteur ; on ne vote pas pour la sienne.
 - Si tout le monde ou personne ne trouve l'image du conteur : il ne marque rien, les autres marquent 2 points. Sinon, le conteur et ceux qui ont trouvé marquent 3 points.
-- En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus. Si personne n'a voté à la fin du temps, personne ne marque.
-- Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
+- En plus, chaque joueur marque 1 point par vote reçu sur son image, sans plafond. Si personne n'a voté à la fin du temps, personne ne marque.
+- Chacun repioche une image ; quand la pioche ne suffit plus, les images déjà jouées (`defausse`) sont remélangées. La partie s'arrête quand un joueur atteint 30 points.
 - Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Géo-Flair
@@ -300,7 +302,7 @@ En mode rues, les écrans reçoivent les coordonnées du point de départ pour c
 Si Google ne répond pas (réseau, clé refusée, quota), l'écran l'indique et réessaie à la manche suivante ; la partie ne bascule pas vers les photos en cours de route.
 
 - À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun place son épingle avant la fin du temps (60 secondes en mode photos, 120 en mode rues) ; chaque touche sur la carte rapproche la vue.
-- La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1840 à 2000 km, presque rien au-delà de 10 000 km). Pas de réponse, pas de point.
+- La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1300 à 2000 km, presque rien au-delà de 8 000 km ; `5000 × e^(−km / 1492)`, la formule que la communauté prête au jeu d'origine). Pas de réponse, pas de point.
 - Le lieu, les épingles de tous et le crédit de la photo s'affichent à la fin de la manche. Le plus de points après cinq manches gagne.
 - **Photos** : `apps/web/public/geo/`, tirées de Wikimedia Commons sous licences libres (domaine public, CC0, CC BY, CC BY-SA). L'auteur, la licence et la source de chacune sont dans `apps/serveur/src/jeux/lieux.ts` et dans `docs/credits-photos.md`, et le crédit s'affiche en jeu à la fin de chaque manche. Les fichiers sont numérotés et la liste des crédits n'est pas servie par le site ; qui va lire le dépôt peut tout de même retrouver un lieu d'après son numéro, ce qui reste acceptable entre amis.
 - **Carte** : le contour des terres vient de Natural Earth (domaine public), converti par le même script en un tracé SVG (`apps/web/src/jeux/monde.ts`).
@@ -441,7 +443,7 @@ Troisième lot (règle de l'éditeur relue le 12 décembre 2026) :
 - **Abécé-Choc** : lettres à bonus de la règle d'origine (E, I, J, O ; H, K, U, Y ; Q, W, X, Z), deux jokers, liste abandonnée quand tous piochent à la suite.
 - **Rami des Fous** : sept programmes pour gagner par défaut.
 
-Écarts connus et gardés : dans Abécé-Choc, le Troc échange toujours la main entière (la règle d'origine permet aussi une seule carte) et aucune carte Action ne peut être posée en dernier (la règle d'origine ne l'interdit que pour Nouvelle liste) ; le nombre exact d'exemplaires de chaque lettre n'est pas publié, le nôtre est une estimation.
+Abécé-Choc : le Troc de la main entière et l'interdiction de finir sur une carte Action sont bien les règles du livret français ; seule l'édition anglaise diffère.
 
 Retours de partie (15 décembre 2026), à la demande d'Ariane après une soirée de jeu :
 
@@ -461,3 +463,41 @@ Grand chantier (21 décembre 2026), à la demande d'Ariane :
 - **Magnats du Quartier** : partie limitée en tours de table, gagnée à la fortune.
 - **Mot Mystère** : la longueur et les manches se règlent au téléviseur, il n'y a plus d'écran de réglage sur le cellulaire de l'hôte.
 - **Serpents et Échelles**, **Gribouillis**, **Nuancier**, **Fil Rouge** : nouveaux réglages (voir le tableau).
+
+## Relecture contre les règles officielles (21 décembre 2026)
+
+À la demande d'Ariane, chaque jeu a été comparé ligne à ligne à la règle de son éditeur (livrets lus : Crack List 2021, UNO Show 'Em No Mercy, Jok-R-ummy, Big Boggle, règlement FISF 2025-2026, Codenames, Wavelength, Hues and Cues, Loups-garous « Best Of », Dixit 2021, Kingdomino, Clue 2011, Monopoly 2007, Catan 2020).
+
+Corrigé :
+
+- **Secoue-Lettres** : la face « Qu » (une case, deux lettres) ; plus de Q seul.
+- **Tuiles et Lettres** : mot refusé = tour perdu ; fin après trois passes de chacun.
+- **Le P'tit Bac** : l'article ne tient pas lieu de lettre, les petits mots (de, du, la…) ne comptent pas dans le bonus, une réponse répétée ne rapporte rien.
+- **Abécé-Choc** : lettres à bonus du livret français, paquet de 78 cartes sans joker, sens horaire rétabli après Nouvelle liste.
+- **Sans Pitié** : à deux joueurs, l'Inverse +4 retombe sur celui qui le pose.
+- **Rami des Fous** : troisième jeu de cartes à six joueurs.
+- **Serpents et Échelles** : départ hors du plateau.
+- **Magnats du Quartier** : plus de caution payable au troisième tour de prison (il faut lancer).
+- **Courtepointe** : les deux primes se choisissent séparément.
+- **Géo-Flair** : décroissance des points alignée sur celle du jeu d'origine.
+- **Entre Deux** : le point d'avance va à l'équipe qui joue en second (il allait toujours à Azur) ; palier « 25 et plus » du mode coopératif.
+- **Songe-Creux** : la défausse est remélangée au lieu de finir la partie ; bonus de votes sans plafond.
+- **Nuit au Village** : victoire des loups quand il ne reste qu'eux, aucun gagnant sans survivant, nombre de loups, second vote, tir obligatoire du chasseur, Ancien complet, amoureux qui ne se nuisent pas, proie tirée au sort en cas de désaccord.
+
+Conformes sans retouche : Havre, Poker de Cuisine (aux deux points ci-dessous près), Fil Rouge, Nuancier, Mot Mystère.
+
+Écarts connus et gardés :
+
+- **Panique au Chalet** : on choisit une pièce de destination au lieu d'avancer case par case, et les pions ne se bloquent pas ; le plan est le nôtre (neuf pièces égales) ; l'hypothèse est facultative ; le suspect incarné est attribué, pas choisi ; les objets ne sont pas déplacés.
+- **Magnats du Quartier** : un joueur endetté ne peut pas vendre un bien à un autre joueur ; la faillite peut être déclarée même quand on pourrait encore payer ; aux enchères, qui passe ne revient plus ; pas d'enchères de bâtiments en cas de pénurie.
+- **Sans Pitié** : 164 cartes (la boîte en annonce 168, sans détail publié) ; la main d'un éliminé retourne sous la pioche tout de suite ; jusqu'à 10 joueurs (6 dans la boîte) ; pointage en manches à notre façon.
+- **Rami des Fous** : programmes inventés (36 contrats et 2 soleils contre 63 cartes) ; nombre de cartes exact, et non minimal, par combinaison.
+- **Poker de Cuisine** : bouton « mobile » après une élimination (pas de bouton mort) ; plusieurs tapis incomplets ne rouvrent pas les enchères en s'additionnant.
+- **Secoue-Lettres** : la grille 5 × 5 tire 25 dés parmi les 16 doublés, faute de liste publiée des dés du grand jeu ; trois manches plutôt qu'un score à atteindre.
+- **Le P'tit Bac** : jugement par l'arbitre puis contestation à la majorité de la tablée, à la demande d'Ariane ; pluriels comptés comme doublons.
+- **Entre Deux** : pas de manche de mort subite à égalité ; mode coopératif réservé à 2 ou 3 joueurs.
+- **Nuancier** : pose simultanée et bords qui se touchent, à la demande d'Ariane ; égalité finale non départagée.
+- **Fil Rouge** : le guide peut passer ; validité de l'indice jugée par le programme.
+- **Courtepointe** : ni Dynastie (trois manches) ni Grand Duel (7 × 7).
+- **Serpents et Échelles** : le 6 fait rejouer, selon la tradition du jeu au dé (la version à roue de Hasbro ne le prévoit pas).
+- **Nuit au Village** : pas de capitaine, de petite fille ni de voleur.
