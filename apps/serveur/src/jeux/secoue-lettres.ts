@@ -141,12 +141,12 @@ export function estSurLaGrille(grille: string[], mot: string): boolean {
     const chercher = (rang: number, chemin: number[]): boolean =>
         rang === mot.length ||
         grille.some(
-            (lettre, position) =>
-                lettre === mot[rang] &&
+            (face, position) =>
+                mot.startsWith(face, rang) &&
                 !chemin.includes(position) &&
                 (chemin.length === 0 ||
                     voisines(cote, chemin.at(-1) as number, position)) &&
-                chercher(rang + 1, [...chemin, position]),
+                chercher(rang + face.length, [...chemin, position]),
         );
     return chercher(0, []);
 }
@@ -155,7 +155,8 @@ function secouer(alea: Alea, cote: number): string[] {
     const cases = cote * cote;
     return melanger(cases > DES.length ? [...DES, ...DES] : DES, alea)
         .slice(0, cases)
-        .map((de) => de[alea.entier(de.length)] as string);
+        .map((de) => de[alea.entier(de.length)] as string)
+        .map((face) => (face === 'Q' ? 'QU' : face));
 }
 
 function nouvelleManche(etat: EtatSecoue, alea: Alea): EtatSecoue {

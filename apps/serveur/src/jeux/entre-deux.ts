@@ -251,9 +251,22 @@ function jouer(
                 etat: { ...etat, equipes: repartir(etat.ordre, alea) },
             };
         }
-        return type === 'commencer'
-            ? { etat: nouvelleManche(etat, alea.entier(2), alea) }
-            : { erreur: 'coup_invalide' };
+        if (type !== 'commencer') {
+            return { erreur: 'coup_invalide' };
+        }
+        const premiere = alea.entier(2);
+        return {
+            etat: nouvelleManche(
+                {
+                    ...etat,
+                    scores: ensemble(etat)
+                        ? etat.scores
+                        : [premiere, 1 - premiere],
+                },
+                premiere,
+                alea,
+            ),
+        };
     }
     if (joueur === ARBITRE) {
         return jouerEnArbitre(etat, coup, alea);

@@ -855,3 +855,20 @@ describe('manches', () => {
         expect(jeu.classement(egalite)).toEqual(['a', 'c', 'b']);
     });
 });
+
+describe('Inverse +4 à deux joueurs', () => {
+    it('retombe sur celui qui la pose', () => {
+        const joker = k(null, 'joker_inverse4');
+        const etat = suite(
+            etatDe({
+                ordre: ['a', 'b'],
+                actifs: ['a', 'b'],
+                points: { a: 0, b: 0 },
+                mains: { a: [joker, ...reserve()], b: reserve() },
+            }),
+            'a',
+            { type: 'jouer', carte: joker.id, couleur: 'menthe' },
+        );
+        expect(etat).toMatchObject({ tour: 'a', penalite: 4, sens: -1 });
+    });
+});

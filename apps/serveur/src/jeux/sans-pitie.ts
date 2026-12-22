@@ -497,7 +497,8 @@ function poser(etat: EtatSP, joueur: string, coup: unknown): Tour<EtatSP> {
     }
     const pas =
         carte.genre === 'passe' ||
-        (carte.genre === 'inverse' && pose.actifs.length === 2)
+        ((carte.genre === 'inverse' || carte.genre === 'joker_inverse4') &&
+            pose.actifs.length === 2)
             ? 2
             : 1;
     return { etat: { ...pose, tour: suivant(pose, joueur, pas) } };

@@ -172,9 +172,9 @@ export interface EtatRami {
     dernier: EvenementRami | null;
 }
 
-export function creerPaquetRami(): CarteRami[] {
+export function creerPaquetRami(paquets = 2): CarteRami[] {
     const cartes: CarteRami[] = [];
-    for (const copie of [0, 1]) {
+    for (let copie = 0; copie < paquets; copie++) {
         for (const couleur of COULEURS) {
             for (let valeur = 1; valeur <= 13; valeur++) {
                 cartes.push({
@@ -380,7 +380,10 @@ function meneur(etat: Pick<EtatRami, 'ordre' | 'reussis' | 'regles'>) {
 }
 
 function debuterManche(base: Base, alea: Alea): EtatRami {
-    const paquet = melanger(creerPaquetRami(), alea);
+    const paquet = melanger(
+        creerPaquetRami(base.ordre.length > 5 ? 3 : 2),
+        alea,
+    );
     const mains = Object.fromEntries(
         base.ordre.map((joueur, rang) => [
             joueur,

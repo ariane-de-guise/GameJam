@@ -117,6 +117,7 @@ function Equipes({
 }
 
 const VERDICTS: [number, string][] = [
+    [25, 'Télépathes confirmés : c’est presque louche.'],
     [22, 'Vous lisez dans les pensées !'],
     [19, 'Sur la même longueur d’onde.'],
     [16, 'Belle complicité !'],

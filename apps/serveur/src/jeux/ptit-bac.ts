@@ -1,4 +1,4 @@
-import { cleDeMot, commencePar } from './abece-choc.ts';
+import { cleDeMot, sansArticle } from './abece-choc.ts';
 import { melanger } from './cartes.ts';
 import {
     ARBITRE,
@@ -24,7 +24,7 @@ export const DELAI_VOTE_BAC_MS = 90_000;
 export const LETTRES_BAC = [...'ABCDEFGHIJLMNOPRSTV'];
 
 export type EtatReponse =
-    'vide' | 'hors_lettre' | 'refusee' | 'doublon' | 'valide';
+    'vide' | 'hors_lettre' | 'repetee' | 'refusee' | 'doublon' | 'valide';
 
 export const REGLAGES: OptionJeu[] = [
     {
@@ -121,7 +121,9 @@ export function cleDeDoublon(texte: string): string {
 
 function recevable(etat: EtatBac, joueur: string, rang: number): boolean {
     const texte = reponsesDe(etat, joueur)[rang] as string;
-    return texte !== '' && commencePar(texte, etat.lettre);
+    return (
+        texte !== '' && sansArticle(texte).startsWith(etat.lettre.toLowerCase())
+    );
 }
 
 function jumelles(etat: EtatBac, joueur: string, rang: number): string[] {
@@ -171,10 +173,31 @@ function aArbitrer(
     );
 }
 
+const MOTS_OUTILS = new Set([
+    'a',
+    'au',
+    'aux',
+    'd',
+    'de',
+    'des',
+    'du',
+    'en',
+    'et',
+    'l',
+    'la',
+    'le',
+    'les',
+    'un',
+    'une',
+]);
+
 export function pointsDeReponse(texte: string, lettre: string): number {
-    const mots = texte
-        .split(/[\s-]+/)
-        .filter((mot) => mot !== '' && commencePar(mot, lettre));
+    const mots = sansArticle(texte)
+        .split(/[\s'’-]+/)
+        .filter(
+            (mot) =>
+                !MOTS_OUTILS.has(mot) && mot.startsWith(lettre.toLowerCase()),
+        );
     return Math.max(1, mots.length);
 }
 
@@ -188,6 +211,16 @@ export function etatDeReponse(
     }
     if (!recevable(etat, joueur, rang)) {
         return 'hors_lettre';
+    }
+    const cle = cleDeDoublon(reponsesDe(etat, joueur)[rang] as string);
+    const repetee = reponsesDe(etat, joueur)
+        .slice(0, rang)
+        .some(
+            (autre, avant) =>
+                recevable(etat, joueur, avant) && cleDeDoublon(autre) === cle,
+        );
+    if (repetee) {
+        return 'repetee';
     }
     if (!acceptee(etat, joueur, rang)) {
         return 'refusee';

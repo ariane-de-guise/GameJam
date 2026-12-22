@@ -115,7 +115,7 @@ export const REGLAGES: OptionJeu[] = [
     },
     {
         id: 'depart',
-        nom: 'Pour quitter la case 1',
+        nom: 'Pour entrer sur le plateau',
         choix: [
             { valeur: 0, nom: 'Aucune condition' },
             { valeur: 1, nom: 'Il faut un 6' },
@@ -174,7 +174,7 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
         regles: reglages,
         sauts: PLATEAUX[alea.entier(PLATEAUX.length)] as Record<number, number>,
         ordre: joueurs,
-        positions: Object.fromEntries(joueurs.map((joueur) => [joueur, 1])),
+        positions: Object.fromEntries(joueurs.map((joueur) => [joueur, 0])),
         tour: 0,
         dernier: null,
         gagnant: null,
@@ -192,7 +192,7 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
         }
         const de = 1 + alea.entier(6);
         const depart = etat.positions[joueurId] as number;
-        const bloque = etat.regles.depart === 1 && depart === 1 && de !== 6;
+        const bloque = etat.regles.depart === 1 && depart === 0 && de !== 6;
         const visee = bloque ? depart : depart + de;
         const cible =
             etat.regles.exacte === 0

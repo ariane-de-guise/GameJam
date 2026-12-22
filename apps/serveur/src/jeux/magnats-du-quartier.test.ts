@@ -1474,3 +1474,16 @@ describe('partie à durée limitée', () => {
         });
     });
 });
+
+describe('troisième tour en prison', () => {
+    it('ne laisse plus payer la caution avant de lancer', () => {
+        const etat = etatDe({
+            prison: { a: 2 },
+            positions: { a: 10, b: 0, c: 0 },
+        });
+        expect(refus(etat, 'a', { type: 'caution' })).toBe('coup_invalide');
+        expect(
+            refus({ ...etat, prison: { a: 1 } }, 'a', { type: 'caution' }),
+        ).toBe('accepté');
+    });
+});

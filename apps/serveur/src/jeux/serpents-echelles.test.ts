@@ -74,16 +74,16 @@ describe('plateaux', () => {
 });
 
 describe('partie', () => {
-    it('place tout le monde sur la case 1 et choisit un plateau', () => {
+    it('place tout le monde au pied du plateau et choisit un plateau', () => {
         const etat = jeu.creer(
             ['a', 'b', 'c'],
             aleaScripte([2]),
         ) as EtatSerpents;
         expect(etat.sauts).toBe(PLATEAUX[2]);
-        expect(etat.positions).toEqual({ a: 1, b: 1, c: 1 });
+        expect(etat.positions).toEqual({ a: 0, b: 0, c: 0 });
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
-        expect(jeu.vuePrivee(etat, 'b')).toEqual({ position: 1 });
+        expect(jeu.vuePrivee(etat, 'b')).toEqual({ position: 0 });
         expect(jeu.vuePrivee(etat, 'inconnu')).toEqual({ position: null });
         expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({ type: 'lancer' });
     });
@@ -229,21 +229,31 @@ describe('variantes', () => {
         ).toBe(1);
     });
 
-    it('exige un 6 pour quitter la case de départ', () => {
+    it('exige un 6 pour entrer sur le plateau', () => {
         const regles = { depart: 1 };
-        expect(lancer(etatDe({ regles, sauts: {} }), 'a', 3).positions.a).toBe(
-            1,
-        );
-        expect(lancer(etatDe({ regles, sauts: {} }), 'a', 6).positions.a).toBe(
-            7,
-        );
+        const dehors = { a: 0, b: 0 };
+        expect(
+            lancer(etatDe({ regles, sauts: {}, positions: dehors }), 'a', 3)
+                .positions.a,
+        ).toBe(0);
+        expect(
+            lancer(etatDe({ regles, sauts: {}, positions: dehors }), 'a', 6)
+                .positions.a,
+        ).toBe(6);
         expect(
             lancer(
-                etatDe({ regles, sauts: {}, positions: { a: 5, b: 1 } }),
+                etatDe({ regles, sauts: {}, positions: { a: 5, b: 0 } }),
                 'a',
                 3,
             ).positions.a,
         ).toBe(8);
+    });
+
+    it('part du pied du plateau : un premier 3 mène à la case 3', () => {
+        expect(
+            lancer(etatDe({ sauts: {}, positions: { a: 0, b: 0 } }), 'a', 3)
+                .positions.a,
+        ).toBe(3);
     });
 
     it('propose des préréglages valides', () => {

@@ -36,6 +36,8 @@ export const REGLAGES: OptionJeu[] = [
         choix: [
             { valeur: 0, nom: 'Aucune' },
             { valeur: 1, nom: 'Château au centre +10, domaine complet +5' },
+            { valeur: 2, nom: 'Château au centre +10' },
+            { valeur: 3, nom: 'Domaine complet +5' },
         ],
         defaut: 0,
     },
@@ -399,7 +401,8 @@ function scores(etat: EtatCourtepointe): Record<string, number> {
 }
 
 function primes(etat: EtatCourtepointe, joueur: string): number {
-    if (etat.regles.primes !== 1) {
+    const primes = etat.regles.primes as number;
+    if (primes === 0) {
         return 0;
     }
     const cases = Object.keys(etat.domaines[joueur] as Domaine).map(
@@ -410,7 +413,10 @@ function primes(etat: EtatCourtepointe, joueur: string): number {
         ([x, y]) => Math.abs(x) <= rayon && Math.abs(y) <= rayon,
     );
     const complet = cases.length === COTE_DOMAINE * COTE_DOMAINE - 1;
-    return (centre ? PRIME_CENTRE : 0) + (complet ? PRIME_COMPLET : 0);
+    return (
+        (centre && primes !== 3 ? PRIME_CENTRE : 0) +
+        (complet && primes !== 2 ? PRIME_COMPLET : 0)
+    );
 }
 
 export const courtepointe = definirJeu<EtatCourtepointe>({

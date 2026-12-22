@@ -16,6 +16,7 @@ export const COTE_PLATEAU = 15;
 export const CENTRE = 112;
 export const CHEVALET = 7;
 export const PRIME_CHEVALET = 50;
+export const PASSES_POUR_FINIR = 3;
 export const JOKER = '?';
 
 export interface Tuile {
@@ -42,10 +43,10 @@ export const REGLAGES: OptionJeu[] = [
         id: 'refus',
         nom: 'Mot refusé par le dictionnaire',
         choix: [
-            { valeur: 0, nom: 'On réessaie' },
             { valeur: 1, nom: 'Tour perdu' },
+            { valeur: 0, nom: 'On réessaie' },
         ],
-        defaut: 0,
+        defaut: 1,
     },
 ];
 
@@ -53,14 +54,14 @@ export const PREREGLAGES: Prereglage[] = [
     {
         id: 'classique',
         nom: 'Classique',
-        description: 'Un mot refusé ne coûte rien : on réessaie.',
-        reglages: { refus: 0 },
-    },
-    {
-        id: 'strict',
-        nom: 'Strict',
         description: 'Un mot refusé fait perdre son tour.',
         reglages: { refus: 1 },
+    },
+    {
+        id: 'indulgent',
+        nom: 'Indulgent',
+        description: 'Un mot refusé ne coûte rien : on réessaie.',
+        reglages: { refus: 0 },
     },
 ];
 
@@ -375,14 +376,14 @@ function tourBlanc(
     action: 'echange' | 'passe' | 'refuse',
     mots: string[] = [],
 ): EtatTuiles {
-    const blancs = etat.blancs + 1;
+    const blancs = action === 'echange' ? 0 : etat.blancs + 1;
     const passe: EtatTuiles = {
         ...etat,
         blancs,
         posees: [],
         dernier: { joueur: etat.tour, action, mots, points: 0 },
     };
-    return blancs === etat.ordre.length * 2
+    return blancs === etat.ordre.length * PASSES_POUR_FINIR
         ? finir(passe, null)
         : { ...passe, tour: suivant(etat) };
 }

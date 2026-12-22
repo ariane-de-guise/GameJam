@@ -676,3 +676,20 @@ describe('détails', () => {
         });
     });
 });
+
+describe('paquets', () => {
+    it('ajoute un troisième jeu de cartes à six joueurs', () => {
+        expect(creerPaquetRami()).toHaveLength(108);
+        expect(creerPaquetRami(3)).toHaveLength(162);
+        const total = (joueurs: string[]) => {
+            const etat = jeu.creer(joueurs, ALEA_FIXE) as EtatRami;
+            return (
+                etat.pioche.length +
+                etat.defausse.length +
+                Object.values(etat.mains).flat().length
+            );
+        };
+        expect(total(['a', 'b', 'c', 'd', 'e'])).toBe(108);
+        expect(total(['a', 'b', 'c', 'd', 'e', 'f'])).toBe(162);
+    });
+});

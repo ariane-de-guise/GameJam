@@ -474,3 +474,45 @@ describe('bilan', () => {
         });
     });
 });
+
+describe('point d’avance', () => {
+    it('va à l’équipe qui joue en second, quelle qu’elle soit', () => {
+        const salon = etatDe({ phase: 'equipes', manche: 0, scores: [0, 1] });
+        const corailDabord = jeu.jouer(
+            salon,
+            'a',
+            { type: 'commencer' },
+            { entier: () => 0 },
+        );
+        const azurDabord = jeu.jouer(
+            salon,
+            'a',
+            { type: 'commencer' },
+            { entier: () => 1 },
+        );
+        expect(
+            'etat' in corailDabord && (corailDabord.etat as EtatEntreDeux),
+        ).toMatchObject({ tour: 0, scores: [0, 1] });
+        expect(
+            'etat' in azurDabord && (azurDabord.etat as EtatEntreDeux),
+        ).toMatchObject({ tour: 1, scores: [1, 0] });
+    });
+
+    it('n’existe pas quand on joue tous ensemble', () => {
+        const duo = jeu.jouer(
+            etatDe({
+                ordre: ['a', 'b'],
+                equipes: {},
+                phase: 'equipes',
+                manche: 0,
+                scores: [0, 0],
+            }),
+            'a',
+            { type: 'commencer' },
+            { entier: () => 1 },
+        );
+        expect('etat' in duo && (duo.etat as EtatEntreDeux).scores).toEqual([
+            0, 0,
+        ]);
+    });
+});

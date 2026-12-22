@@ -76,7 +76,7 @@ describe('distances et points', () => {
 
     it('donne d’autant plus de points que la réponse est proche', () => {
         expect(pointsPour(0)).toBe(POINTS_MAX);
-        expect(pointsPour(2000)).toBe(1839);
+        expect(pointsPour(2000)).toBe(1309);
         expect(pointsPour(20000)).toBe(0);
     });
 });

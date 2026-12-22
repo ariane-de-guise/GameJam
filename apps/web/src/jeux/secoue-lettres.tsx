@@ -143,7 +143,9 @@ function GrilleTactile({
                         data-rang={rang}
                         class={`flex items-center justify-center rounded-xl border-2 border-[#0f2240] font-titre font-extrabold aspect-square ${cote === 5 ? 'text-2xl' : 'text-3xl'} ${chemin.includes(rang) ? 'bg-bleu text-white' : 'bg-white text-[#0f2240]'}`}
                     >
-                        {lettre}
+                        {lettre.length > 1
+                            ? `${lettre.slice(0, 1)}${lettre.slice(1).toLowerCase()}`
+                            : lettre}
                     </span>
                 ))}
             </div>
@@ -176,14 +178,16 @@ function cheminDuMot(grille: string[], mot: string): number[] {
         a !== b &&
         Math.abs((a % cote) - (b % cote)) <= 1 &&
         Math.abs(Math.floor(a / cote) - Math.floor(b / cote)) <= 1;
+    const longueur = (chemin: number[]) =>
+        chemin.reduce((somme, rang) => somme + (grille[rang] ?? '').length, 0);
     const chercher = (chemin: number[]): number[] | null => {
-        if (chemin.length === mot.length) {
+        if (longueur(chemin) === mot.length) {
             return chemin;
         }
         const dernier = chemin.at(-1);
         for (let rang = 0; rang < grille.length; rang++) {
             if (
-                grille[rang] === mot[chemin.length] &&
+                mot.startsWith(grille[rang] ?? '?', longueur(chemin)) &&
                 !chemin.includes(rang) &&
                 (dernier === undefined || voisines(dernier, rang))
             ) {
@@ -245,7 +249,9 @@ function GrilleTele({
                                 animationDelay: `${String(((rang * 7) % 16) * 0.04)}s`,
                             }}
                         >
-                            {lettre}
+                            {lettre.length > 1
+                                ? `${lettre.slice(0, 1)}${lettre.slice(1).toLowerCase()}`
+                                : lettre}
                         </span>
                     );
                 })}

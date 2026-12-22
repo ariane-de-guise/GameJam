@@ -1253,6 +1253,9 @@ function jouer(
         return { erreur: 'coup_invalide' };
     }
     if (type === 'caution') {
+        if (etat.prison[joueur] === 2) {
+            return { erreur: 'coup_invalide' };
+        }
         return argentDe(etat, joueur) < CAUTION
             ? { erreur: 'argent_insuffisant' }
             : { etat: crediter(liberer(etat), joueur, -CAUTION) };

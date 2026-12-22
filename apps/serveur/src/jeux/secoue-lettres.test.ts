@@ -259,3 +259,15 @@ describe('grille d’origine', () => {
         );
     });
 });
+
+describe('face « Qu »', () => {
+    it('compte la face pour deux lettres et ne laisse jamais un Q seul', () => {
+        const grille = ['QU', 'A', 'I', 'S', ...Array<string>(12).fill('Z')];
+        expect(estSurLaGrille(grille, 'QUAI')).toBe(true);
+        expect(estSurLaGrille(grille, 'QAI')).toBe(false);
+        expect(estSurLaGrille(grille, 'QUQUAI')).toBe(false);
+        const tirage = jeu.creer(['a'], { entier: () => 3 }) as EtatSecoue;
+        expect(tirage.grille).toContain('QU');
+        expect(tirage.grille).not.toContain('Q');
+    });
+});

@@ -383,5 +383,11 @@ describe('primes de fin de partie', () => {
         expect(
             jeu.vuePublique({ ...etat, regles: { primes: 0 } }),
         ).toMatchObject({ scores: { a: 0, b: 1, c: 0 } });
+        expect(
+            jeu.vuePublique({ ...etat, regles: { primes: 2 } }),
+        ).toMatchObject({ scores: { a: 10, b: 1, c: 10 } });
+        expect(
+            jeu.vuePublique({ ...etat, regles: { primes: 3 } }),
+        ).toMatchObject({ scores: { a: 5, b: 1, c: 0 } });
     });
 });

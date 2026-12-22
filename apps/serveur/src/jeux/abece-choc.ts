@@ -78,6 +78,15 @@ export const REGLAGES: OptionJeu[] = [
         ],
         defaut: DELAI_TOUR_MS,
     },
+    {
+        id: 'jokers',
+        nom: 'Jokers (lettre au choix)',
+        choix: [
+            { valeur: 0, nom: 'Aucun' },
+            { valeur: 2, nom: '2' },
+        ],
+        defaut: 0,
+    },
 ];
 
 export const PREREGLAGES: Prereglage[] = [
@@ -85,19 +94,19 @@ export const PREREGLAGES: Prereglage[] = [
         id: 'classique',
         nom: 'Classique',
         description: '8 cartes, 3 manches à gagner, 20 secondes par tour.',
-        reglages: { main: 8, manches: 3, duree: 20000 },
+        reglages: { main: 8, manches: 3, duree: 20000, jokers: 0 },
     },
     {
         id: 'eclair',
         nom: 'Éclair',
         description: 'Une seule manche de 5 cartes.',
-        reglages: { main: 5, manches: 1, duree: 20000 },
+        reglages: { main: 5, manches: 1, duree: 20000, jokers: 0 },
     },
     {
         id: 'tranquille',
         nom: 'Tranquille',
-        description: '45 secondes pour trouver son mot.',
-        reglages: { main: 7, manches: 2, duree: 45000 },
+        description: '45 secondes pour trouver son mot, et deux jokers.',
+        reglages: { main: 7, manches: 2, duree: 45000, jokers: 2 },
     },
 ];
 
@@ -157,26 +166,25 @@ const EXEMPLAIRES: Record<string, number> = {
 
 const BONUS: Record<string, number> = {
     E: 1,
+    H: 1,
     I: 1,
     J: 1,
     O: 1,
-    H: 2,
+    U: 1,
     K: 2,
-    U: 2,
+    W: 2,
     Y: 2,
+    Z: 2,
     Q: 3,
-    W: 3,
     X: 3,
-    Z: 3,
 };
 
 export const JOKER = '*';
-const JOKERS = 2;
 
 const ACTIONS: Action[] = ['inverse', 'stop', 'echange', 'liste'];
 const ARTICLES = /^(?:les |le |la |l'|l’|un |une |des |du |de la |d'|d’)/;
 
-export function creerPaquetAbece(): CarteAbece[] {
+export function creerPaquetAbece(nombreDeJokers = 0): CarteAbece[] {
     const lettres = Object.entries(EXEMPLAIRES).flatMap(([lettre, nombre]) =>
         Array.from({ length: nombre }, (_, copie) => ({
             id: `${lettre}${String(copie)}`,
@@ -193,7 +201,7 @@ export function creerPaquetAbece(): CarteAbece[] {
             action,
         })),
     );
-    const jokers = Array.from({ length: JOKERS }, (_, copie) => ({
+    const jokers = Array.from({ length: nombreDeJokers }, (_, copie) => ({
         id: `joker${String(copie)}`,
         lettre: JOKER,
         bonus: 0,
@@ -299,7 +307,10 @@ function distribuer(
     dernier: EvenementAbece | null,
     alea: Alea,
 ): EtatAbece {
-    const paquet = melanger(creerPaquetAbece(), alea);
+    const paquet = melanger(
+        creerPaquetAbece(base.regles.jokers as number),
+        alea,
+    );
     return proposer(
         {
             ...base,
@@ -483,7 +494,9 @@ function agir(
         return { etat: passer(joue, 2) };
     }
     if (action === 'liste') {
-        return { etat: proposer({ ...joue, liste: null, dits: [] }, alea) };
+        return {
+            etat: proposer({ ...joue, liste: null, dits: [], sens: 1 }, alea),
+        };
     }
     if (
         typeof cible !== 'string' ||

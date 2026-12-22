@@ -107,8 +107,12 @@ const verdict = (valide: boolean | null) => ({
 });
 
 describe('paquet et mots', () => {
-    it('compte 62 lettres, 2 jokers et 16 actions', () => {
-        const paquet = creerPaquetAbece();
+    it('compte 62 lettres et 16 actions, plus les jokers demandés', () => {
+        expect(creerPaquetAbece()).toHaveLength(78);
+        expect(
+            creerPaquetAbece().filter((carte) => carte.lettre === JOKER),
+        ).toHaveLength(0);
+        const paquet = creerPaquetAbece(2);
         expect(paquet).toHaveLength(80);
         expect(new Set(paquet.map((carte) => carte.id)).size).toBe(80);
         expect(paquet.filter((carte) => carte.lettre)).toHaveLength(64);
@@ -118,9 +122,9 @@ describe('paquet et mots', () => {
         expect(paquet.filter((carte) => carte.action)).toHaveLength(16);
         const bonus = (valeur: string) =>
             paquet.find((carte) => carte.lettre === valeur)?.bonus;
-        expect([bonus('A'), bonus('E'), bonus('H'), bonus('W')]).toEqual([
-            0, 1, 2, 3,
-        ]);
+        expect(
+            ['A', 'E', 'H', 'U', 'K', 'W', 'Z', 'Q', 'X'].map(bonus),
+        ).toEqual([0, 1, 1, 1, 2, 2, 2, 3, 3]);
     });
 
     it('compare les mots sans accents, majuscules ni articles', () => {
@@ -146,7 +150,7 @@ describe('début de manche', () => {
             MAIN_ABECE,
             MAIN_ABECE,
         ]);
-        expect(etat.pioche).toHaveLength(80 - 3 * MAIN_ABECE);
+        expect(etat.pioche).toHaveLength(78 - 3 * MAIN_ABECE);
         expect(etat.phase).toBe('choix');
         expect(new Set(etat.propositions).size).toBe(3);
         expect(etat.propositions.every((liste) => LISTES.includes(liste))).toBe(

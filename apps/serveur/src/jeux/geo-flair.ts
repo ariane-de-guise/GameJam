@@ -16,7 +16,7 @@ import { RUES, type Rue } from './rues.ts';
 
 export const MANCHES_GEO = 5;
 export const POINTS_MAX = 5000;
-export const DEMI_PORTEE_KM = 2000;
+export const DEMI_PORTEE_KM = 1492;
 export const RAYON_TERRE_KM = 6371;
 export const DELAI_DEVINE_GEO_MS = 60_000;
 export const DELAI_DEVINE_RUES_MS = 120_000;

@@ -320,7 +320,7 @@ describe('échanger et passer', () => {
         expect(etat.chevalets.a).not.toContain(premiere);
         expect(etat.sac).toHaveLength(12);
         expect(etat.sac).toContain(premiere);
-        expect(etat).toMatchObject({ tour: 'b', blancs: 1, posees: [] });
+        expect(etat).toMatchObject({ tour: 'b', blancs: 0, posees: [] });
         expect(etat.dernier).toEqual({
             joueur: 'a',
             action: 'echange',
@@ -329,12 +329,12 @@ describe('échanger et passer', () => {
         });
     });
 
-    it('termine la partie quand chacun a passé deux fois de suite', () => {
-        const depart = etatDe({ scores: { a: 30, b: 40 }, blancs: 2 });
+    it('termine la partie quand chacun a passé trois fois de suite', () => {
+        const depart = etatDe({ scores: { a: 30, b: 40 }, blancs: 4 });
         expect(refus(depart, 'b', { type: 'passer' })).toBe('pas_ton_tour');
         expect(refus(depart, 'a', { type: 'danser' })).toBe('coup_invalide');
         const avant = suite(depart, 'a', { type: 'passer' });
-        expect(avant).toMatchObject({ phase: 'jeu', tour: 'b', blancs: 3 });
+        expect(avant).toMatchObject({ phase: 'jeu', tour: 'b', blancs: 5 });
         const etat = suite(avant, 'b', { type: 'passer' });
         expect(etat.phase).toBe('fini');
         expect(etat.scores).toEqual({ a: 30 - 12, b: 40 - 16 });
@@ -402,7 +402,7 @@ describe('réglage du mot refusé', () => {
         expect(perdu.plateau).toEqual(depart.plateau);
         expect((jeu.creer(['a', 'b'], ALEA_FIXE) as EtatTuiles).regles).toEqual(
             {
-                refus: 0,
+                refus: 1,
             },
         );
     });

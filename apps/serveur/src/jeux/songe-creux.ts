@@ -75,6 +75,7 @@ export interface EtatSonge {
     conteur: string;
     mains: Record<string, number[]>;
     pioche: number[];
+    defausse: number[];
     recit: string;
     image: number | null;
     choix: Record<string, number>;
@@ -183,7 +184,7 @@ function compter(etat: EtatSonge): EtatSonge {
                 estDe(etat, joueur, image),
             ).length;
             const base = partage ? (trouveurs.includes(joueur) ? 3 : 0) : 2;
-            return [joueur, base + Math.min(3, voix)];
+            return [joueur, base + voix];
         }),
     );
     gains[etat.conteur] = partage ? 3 : 0;
@@ -203,7 +204,7 @@ function compter(etat: EtatSonge): EtatSonge {
     };
 }
 
-function continuer(etat: EtatSonge): EtatSonge {
+function continuer(etat: EtatSonge, alea: Alea): EtatSonge {
     const gagne = etat.ordre.some(
         (joueur) =>
             (etat.points[joueur] as number) >= (etat.regles.points as number),
@@ -212,9 +213,14 @@ function continuer(etat: EtatSonge): EtatSonge {
         (joueur) => tailleDeMain(etat) - mainDe(etat, joueur).length,
     );
     const besoin = manques.reduce((total, manque) => total + manque, 0);
-    if (gagne || etat.pioche.length < besoin) {
+    if (gagne) {
         return { ...etat, phase: 'fini' };
     }
+    const jouees = [...etat.defausse, ...etat.table];
+    const assez = etat.pioche.length >= besoin;
+    const pioche = assez
+        ? etat.pioche
+        : [...etat.pioche, ...melanger(jouees, alea)];
     let pris = 0;
     const mains = Object.fromEntries(
         etat.ordre.map((joueur, rang) => {
@@ -222,12 +228,17 @@ function continuer(etat: EtatSonge): EtatSonge {
             pris += manques[rang] as number;
             return [
                 joueur,
-                [...mainDe(etat, joueur), ...etat.pioche.slice(debut, pris)],
+                [...mainDe(etat, joueur), ...pioche.slice(debut, pris)],
             ];
         }),
     );
     return nouveauTour(
-        { ...etat, pioche: etat.pioche.slice(besoin), mains },
+        {
+            ...etat,
+            pioche: pioche.slice(besoin),
+            defausse: assez ? jouees : [],
+            mains,
+        },
         suivantDe(etat),
     );
 }
@@ -259,7 +270,9 @@ function jouerEnArbitre(
             ),
         };
     }
-    return { etat: etat.phase === 'vote' ? compter(etat) : continuer(etat) };
+    return {
+        etat: etat.phase === 'vote' ? compter(etat) : continuer(etat, alea),
+    };
 }
 
 function jouer(
@@ -281,7 +294,7 @@ function jouer(
     }
     if (etat.phase === 'bilan') {
         return type === 'suite'
-            ? { etat: continuer(etat) }
+            ? { etat: continuer(etat, alea) }
             : { erreur: 'coup_invalide' };
     }
     if (etat.phase === 'vote') {
@@ -377,6 +390,7 @@ export const songeCreux = definirJeu<EtatSonge>({
                     ]),
                 ),
                 pioche: paquet.slice(joueurs.length * main),
+                defausse: [],
                 recit: '',
                 image: null,
                 choix: {},

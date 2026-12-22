@@ -3,7 +3,8 @@ import type { PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, useSecondes } from './commun';
 
-type EtatReponse = 'vide' | 'hors_lettre' | 'refusee' | 'doublon' | 'valide';
+type EtatReponse =
+    'vide' | 'hors_lettre' | 'repetee' | 'refusee' | 'doublon' | 'valide';
 
 interface ReponseVue {
     id: string;
@@ -35,6 +36,7 @@ interface VuePrivee {
 const STYLES: Record<EtatReponse, string> = {
     vide: 'text-ardoise',
     hors_lettre: 'text-ardoise line-through',
+    repetee: 'text-ardoise line-through',
     refusee: 'text-[#ff9ec4] line-through',
     doublon: 'text-ardoise line-through',
     valide: 'font-bold text-[#6ee7c5]',
@@ -43,6 +45,7 @@ const STYLES: Record<EtatReponse, string> = {
 const LEGENDES: Record<EtatReponse, string> = {
     vide: '',
     hors_lettre: 'mauvaise lettre',
+    repetee: 'déjà donnée',
     refusee: 'refusée',
     doublon: 'en double',
     valide: '1 point',
@@ -51,6 +54,7 @@ const LEGENDES: Record<EtatReponse, string> = {
 const VERDICTS: Record<EtatReponse, string> = {
     vide: '',
     hors_lettre: 'mauvaise lettre',
+    repetee: 'déjà donnée',
     refusee: 'refusée',
     doublon: 'en double',
     valide: 'acceptée',
