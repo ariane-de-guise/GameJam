@@ -38,6 +38,13 @@ export function Pastille({
     );
 }
 
+function tailleTexte(grand: boolean, texte: string): string {
+    if (grand || texte.length <= 9) {
+        return 'max-w-[50%]';
+    }
+    return texte.length > 12 ? 'max-w-[38%] text-xs' : 'max-w-[50%] text-sm';
+}
+
 function rangs(classement: string[], bilan: Bilan | null): number[] {
     const places: number[] = [];
     classement.forEach((id, rang) => {
@@ -324,7 +331,7 @@ export function Classement({
                                 </span>
                                 {ligne && (
                                     <span
-                                        class={`max-w-[50%] shrink-0 text-right font-titre leading-tight font-extrabold ${!grand && ligne.texte.length > 12 ? 'text-sm' : ''}`}
+                                        class={`shrink-0 text-right font-titre leading-tight font-extrabold ${tailleTexte(grand, ligne.texte)}`}
                                     >
                                         {ligne.texte}
                                     </span>

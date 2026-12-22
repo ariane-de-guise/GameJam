@@ -509,21 +509,23 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                     )
                 }
             />
-            <Bouton
-                variante="discret"
-                desactive={
-                    !monTour || (vue.penalite === 0 && jouables.length > 0)
-                }
-                surClic={() => {
-                    envoyer({ type: 'coup', coup: { type: 'piocher' } });
-                    setEnAttente(null);
-                    setAnnonce(false);
-                }}
-            >
-                {vue.penalite > 0
-                    ? `Piocher ${String(vue.penalite)} cartes`
-                    : 'Piocher'}
-            </Bouton>
+            {vue.roulette !== id && (
+                <Bouton
+                    variante="discret"
+                    desactive={
+                        !monTour || (vue.penalite === 0 && jouables.length > 0)
+                    }
+                    surClic={() => {
+                        envoyer({ type: 'coup', coup: { type: 'piocher' } });
+                        setEnAttente(null);
+                        setAnnonce(false);
+                    }}
+                >
+                    {vue.penalite > 0
+                        ? `Piocher ${String(vue.penalite)} cartes`
+                        : 'Piocher'}
+                </Bouton>
+            )}
         </Cadre>
     );
 }

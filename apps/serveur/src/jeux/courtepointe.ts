@@ -535,6 +535,24 @@ function primes(etat: EtatCourtepointe, joueur: string): number {
     );
 }
 
+function ecartFinal(etat: EtatCourtepointe): (a: string, b: string) => number {
+    const points = totaux(etat);
+    const bilans = Object.fromEntries(
+        etat.ordre.map((joueur) => [
+            joueur,
+            bilan(etat.domaines[joueur] as Domaine),
+        ]),
+    );
+    return (a, b) => {
+        const [premier, second] = [bilans[a] as Bilan, bilans[b] as Bilan];
+        return (
+            (points[b] as number) - (points[a] as number) ||
+            second.territoire - premier.territoire ||
+            second.couronnes - premier.couronnes
+        );
+    };
+}
+
 export const courtepointe = definirJeu<EtatCourtepointe>({
     id: 'courtepointe',
     nom: 'Courtepointe',
@@ -563,21 +581,7 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
         if (etat.phase !== 'fini') {
             return null;
         }
-        const points = totaux(etat);
-        const bilans = Object.fromEntries(
-            etat.ordre.map((joueur) => [
-                joueur,
-                bilan(etat.domaines[joueur] as Domaine),
-            ]),
-        );
-        return [...etat.ordre].sort((a, b) => {
-            const [premier, second] = [bilans[a] as Bilan, bilans[b] as Bilan];
-            return (
-                (points[b] as number) - (points[a] as number) ||
-                second.territoire - premier.territoire ||
-                second.couronnes - premier.couronnes
-            );
-        });
+        return [...etat.ordre].sort(ecartFinal(etat));
     },
     vuePublique: (etat) => ({
         phase: etat.phase,
@@ -627,7 +631,12 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
     },
     bilan: (etat) => {
         const points = totaux(etat);
+        const ecart = ecartFinal(etat);
+        const [premier, ...suite] = [...etat.ordre].sort(ecart);
         return {
+            departage: suite
+                .slice(0, 1)
+                .every((second) => ecart(premier as string, second) !== 0),
             lignes: Object.fromEntries(
                 etat.ordre.map((joueur) => {
                     const { territoire, couronnes } = bilan(
