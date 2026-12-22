@@ -456,7 +456,10 @@ export class Salles {
                 rang === 0 ||
                 (!departage && tete !== null && pointsDe(joueur) === tete),
         );
-        for (const gagnant of gagnants ?? premiers) {
+        const blanche =
+            classement.length > 1 &&
+            classement.every((joueur) => pointsDe(joueur) === 0);
+        for (const gagnant of gagnants ?? (blanche ? [] : premiers)) {
             salle.victoires[gagnant] = (salle.victoires[gagnant] ?? 0) + 1;
         }
     }

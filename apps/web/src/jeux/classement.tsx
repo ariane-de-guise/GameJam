@@ -226,6 +226,10 @@ export function Classement({
     const premier = classement[0];
     const equipes = (bilan?.equipes ?? []).length > 0;
     const exAequo = places.filter((place) => place === 1).length > 1;
+    const aucunPoint =
+        !equipes &&
+        classement.length > 1 &&
+        classement.every((id) => bilan?.lignes[id]?.points === 0);
     let titre = `Victoire de ${pseudoDe(joueurs, premier ?? '')}`;
     if (ensemble !== null) {
         titre = ensemble;
@@ -233,10 +237,12 @@ export function Classement({
         titre = bilan.titre;
     } else if (equipes) {
         titre = `Victoire de l’équipe ${bilan?.equipes?.find((equipe) => equipe.gagnante)?.nom ?? ''}`;
+    } else if (aucunPoint) {
+        titre = 'Personne n’a marqué de point';
     } else if (exAequo) {
         titre = 'Égalité en tête';
     }
-    const personne = bilan?.gagnants?.length === 0 && !equipes;
+    const personne = (bilan?.gagnants?.length === 0 || aucunPoint) && !equipes;
     const fete = ensemble === null && !personne;
     const podium = grand && !equipes && !personne;
     const suivants = podium ? classement.slice(3) : classement;
@@ -277,7 +283,7 @@ export function Classement({
             )}
             {!equipes && suivants.length > 0 && (
                 <ol
-                    class={`relative z-10 ${grand ? 'grid grid-cols-2 gap-[0.6rem] text-2xl' : 'flex flex-col gap-2 text-base'}`}
+                    class={`relative z-10 ${grand ? `grid gap-[0.6rem] text-2xl ${suivants.length === 1 ? 'mx-auto w-1/2 grid-cols-1' : 'grid-cols-2'}` : 'flex flex-col gap-2 text-base'}`}
                 >
                     {suivants.map((id, rang) => {
                         const place = places[rang + decalage] as number;

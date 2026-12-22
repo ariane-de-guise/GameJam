@@ -27,6 +27,7 @@ interface EtatFactice {
     egal?: boolean;
     muet?: boolean;
     tranche?: boolean;
+    zero?: boolean;
 }
 
 const jeuFactice = definirJeu<EtatFactice>({
@@ -43,7 +44,7 @@ const jeuFactice = definirJeu<EtatFactice>({
         if (type === 'fin') {
             return { etat: { ...etat, fini: true } };
         }
-        if (type === 'egal' || type === 'muet') {
+        if (type === 'egal' || type === 'muet' || type === 'zero') {
             return { etat: { ...etat, fini: true, [type]: true } };
         }
         if (type === 'tranche') {
@@ -66,7 +67,13 @@ const jeuFactice = definirJeu<EtatFactice>({
             etat.ordre.map((joueur, rang) => [
                 joueur,
                 {
-                    points: etat.muet ? null : etat.egal ? 1 : 9 - rang,
+                    points: etat.muet
+                        ? null
+                        : etat.zero
+                          ? 0
+                          : etat.egal
+                            ? 1
+                            : 9 - rang,
                     texte: 'pts',
                 },
             ]),
@@ -755,6 +762,9 @@ describe('victoires de la soirée', () => {
         expect(salle.victoires).toEqual({ j1: 2, j2: 1 });
         reussite(salles.rejouer('tele'));
         reussite(salles.jouer('ines', { type: 'tranche' }));
+        expect(salle.victoires).toEqual({ j1: 3, j2: 1 });
+        reussite(salles.rejouer('tele'));
+        reussite(salles.jouer('ines', { type: 'zero' }));
         expect(salle.victoires).toEqual({ j1: 3, j2: 1 });
     });
 
