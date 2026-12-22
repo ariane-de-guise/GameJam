@@ -236,9 +236,11 @@ export function Classement({
     } else if (exAequo) {
         titre = 'Égalité en tête';
     }
-    const fete = ensemble === null;
-    const suivants = grand && !equipes ? classement.slice(3) : classement;
-    const decalage = grand && !equipes ? 3 : 0;
+    const personne = bilan?.gagnants?.length === 0 && !equipes;
+    const fete = ensemble === null && !personne;
+    const podium = grand && !equipes && !personne;
+    const suivants = podium ? classement.slice(3) : classement;
+    const decalage = podium ? 3 : 0;
 
     return (
         <div
@@ -263,7 +265,7 @@ export function Classement({
                     <Equipes joueurs={joueurs} bilan={bilan} grand={grand} />
                 </div>
             )}
-            {grand && !equipes && (
+            {podium && (
                 <div class="relative z-10">
                     <Marches
                         joueurs={joueurs}
@@ -283,7 +285,7 @@ export function Classement({
                         return (
                             <li
                                 key={id}
-                                class={`anim-entree flex items-center rounded-2xl border-2 border-encre font-semibold ${place === 1 && !equipes ? 'bg-menthe shadow-autocollant' : 'bg-surface'} ${grand ? 'gap-[0.8rem] px-[1rem] py-[0.5rem]' : 'gap-3 px-3 py-2'}`}
+                                class={`anim-entree flex items-center rounded-2xl border-2 border-encre font-semibold ${place === 1 && !equipes && !personne ? 'bg-menthe shadow-autocollant' : 'bg-surface'} ${grand ? 'gap-[0.8rem] px-[1rem] py-[0.5rem]' : 'gap-3 px-3 py-2'}`}
                                 style={{
                                     animationDelay: `${String(rang * 0.08)}s`,
                                 }}
