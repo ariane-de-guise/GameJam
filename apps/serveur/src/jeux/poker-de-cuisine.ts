@@ -76,6 +76,8 @@ export interface EtatPoker {
     jetons: Record<string, number>;
     elimines: string[];
     donneur: string;
+    siege: string;
+    grosse: string | null;
     main: number;
     pioche: Carte[];
     communes: Carte[];
@@ -84,7 +86,7 @@ export interface EtatPoker {
     engages: Record<string, number>;
     couches: string[];
     ontParle: string[];
-    fermes: string[];
+    faces: Record<string, number>;
     tour: string;
     phase: 'encheres' | 'abattage' | 'fini';
     miseCourante: number;
@@ -306,31 +308,57 @@ function poursuivre(etat: EtatPoker, depuis: string): EtatPoker {
             miseCourante: 0,
             relanceMin: blindes(etat.main, etat.regles.niveau as number).grosse,
             ontParle: [],
-            fermes: [],
+            faces: {},
         },
         etat.donneur,
     );
 }
 
+function placer(
+    base: Pick<EtatPoker, 'ordre' | 'donneur' | 'siege' | 'grosse'>,
+    vivants: string[],
+): { donneur: string; siege: string; gros: string } {
+    if (base.grosse === null) {
+        const siege =
+            vivants.length === 2
+                ? base.donneur
+                : suivant(base.ordre, vivants, base.donneur);
+        return {
+            donneur: base.donneur,
+            siege,
+            gros: suivant(base.ordre, vivants, siege),
+        };
+    }
+    const gros = suivant(base.ordre, vivants, base.grosse);
+    if (vivants.length === 2) {
+        const siege = suivant(base.ordre, vivants, gros);
+        return { donneur: siege, siege, gros };
+    }
+    return { donneur: base.siege, siege: base.grosse, gros };
+}
+
 function donner(
     base: Pick<
         EtatPoker,
-        'regles' | 'ordre' | 'jetons' | 'elimines' | 'donneur' | 'main'
+        | 'regles'
+        | 'ordre'
+        | 'jetons'
+        | 'elimines'
+        | 'donneur'
+        | 'siege'
+        | 'grosse'
+        | 'main'
     >,
     alea: Alea,
 ): EtatPoker {
     const vivants = enLice(base);
     const paquet = melanger(creerPaquet(), alea);
     const { petite, grosse } = blindes(base.main, base.regles.niveau as number);
-    const petit =
-        vivants.length === 2
-            ? base.donneur
-            : suivant(base.ordre, vivants, base.donneur);
-    const gros = suivant(base.ordre, vivants, petit);
+    const { donneur, siege, gros } = placer(base, vivants);
     const jetons = { ...base.jetons };
     const mises = Object.fromEntries(vivants.map((joueur) => [joueur, 0]));
     for (const [joueur, blinde] of [
-        [petit, petite],
+        ...(vivants.includes(siege) ? ([[siege, petite]] as const) : []),
         [gros, grosse],
     ] as const) {
         const mise = Math.min(blinde, de(jetons, joueur));
@@ -340,6 +368,9 @@ function donner(
     return poursuivre(
         {
             ...base,
+            donneur,
+            siege,
+            grosse: gros,
             jetons,
             pioche: paquet.slice(vivants.length * 2),
             communes: [],
@@ -353,7 +384,7 @@ function donner(
             engages: { ...mises },
             couches: [],
             ontParle: [],
-            fermes: [],
+            faces: {},
             tour: gros,
             phase: 'encheres',
             miseCourante: grosse,
@@ -380,8 +411,14 @@ function payer(
             [joueur]: de(etat.engages, joueur) + montant,
         },
         ontParle: [...etat.ontParle, joueur],
+        faces: { ...etat.faces, [joueur]: etat.miseCourante },
         dernier: { joueur, action },
     };
+}
+
+function estFerme(etat: EtatPoker, joueur: string): boolean {
+    const vue = etat.faces[joueur];
+    return vue !== undefined && etat.miseCourante - vue < etat.relanceMin;
 }
 
 function encherir(
@@ -427,7 +464,7 @@ function encherir(
         !Number.isInteger(total) ||
         total > maximum ||
         total <= etat.miseCourante ||
-        etat.fermes.includes(joueur) ||
+        estFerme(etat, joueur) ||
         (total < etat.miseCourante + etat.relanceMin && total !== maximum)
     ) {
         return { erreur: 'relance_invalide' };
@@ -448,10 +485,7 @@ function encherir(
                 ),
                 miseCourante: total,
                 ontParle: [joueur],
-                fermes:
-                    total < etat.miseCourante + etat.relanceMin
-                        ? [...etat.fermes, ...etat.ontParle]
-                        : [],
+                faces: { ...paye.faces, [joueur]: total },
             },
             joueur,
         ),
@@ -485,7 +519,9 @@ function jouer(
                     ordre: etat.ordre,
                     jetons: etat.jetons,
                     elimines: etat.elimines,
-                    donneur: suivant(etat.ordre, vivants, etat.donneur),
+                    donneur: etat.donneur,
+                    siege: etat.siege,
+                    grosse: etat.grosse,
                     main: etat.main + 1,
                 },
                 alea,
@@ -525,6 +561,8 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
                 ),
                 elimines: [],
                 donneur: joueurs[0] as string,
+                siege: joueurs[0] as string,
+                grosse: null,
                 main: 1,
             },
             alea,
@@ -563,7 +601,7 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
                 etat.jetons[joueur] ?? 0,
             ),
             relanceMin: etat.miseCourante + etat.relanceMin,
-            relanceMax: etat.fermes.includes(joueur)
+            relanceMax: estFerme(etat, joueur)
                 ? 0
                 : mise + (etat.jetons[joueur] ?? 0),
         };
