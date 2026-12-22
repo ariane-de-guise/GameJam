@@ -138,12 +138,14 @@ function Partie({
     salle,
     nom,
     erreur,
+    ouverture,
     surRetour,
     surRejouer,
 }: {
     salle: SalleEnPartie;
     nom: string;
     erreur: string;
+    ouverture: boolean;
     surRetour: () => void;
     surRejouer: () => void;
 }) {
@@ -173,12 +175,14 @@ function Partie({
                     classe="absolute inset-x-0 -bottom-[0.9rem] h-[0.3rem]"
                 />
             </header>
-            <Lever
-                key={manche.current}
-                nom={nom}
-                accroche={FICHES[salle.partie.jeu]?.accroche ?? ''}
-                grand
-            />
+            {(ouverture || manche.current > 0) && (
+                <Lever
+                    key={manche.current}
+                    nom={nom}
+                    accroche={FICHES[salle.partie.jeu]?.accroche ?? ''}
+                    grand
+                />
+            )}
             {classement ? (
                 <div
                     data-portee
@@ -233,6 +237,10 @@ function Salon({ profil }: { profil: Profil }) {
     const [arret, setArret] = useState(false);
     const [menu, setMenu] = useState(false);
     const partie = salle?.partie ?? null;
+    const salonVu = useRef(false);
+    if (salle && !partie) {
+        salonVu.current = true;
+    }
     const son = useReglagesDuSon();
     useSon(regles === 'video' ? null : (partie?.jeu ?? 'menu'));
     const enJeu = partie !== null;
@@ -307,6 +315,7 @@ function Salon({ profil }: { profil: Profil }) {
                         'GameJam'
                     }
                     erreur={erreur}
+                    ouverture={salonVu.current}
                     surRetour={() => {
                         envoyer({ type: 'terminer' });
                     }}

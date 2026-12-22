@@ -281,6 +281,8 @@ export function EcranSansPitie({ salle }: PropsEcran) {
                                 {elimine
                                     ? 'Éliminé'
                                     : `${String(cartes)} carte${cartes > 1 ? 's' : ''}`}
+                                {vue.manches > 1 &&
+                                    ` · ${String(vue.points[joueur.id] ?? 0)} pt${(vue.points[joueur.id] ?? 0) > 1 ? 's' : ''}`}
                             </span>
                         </li>
                     );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Profil } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Jauge, Lever } from '../jeux/ambiance';
@@ -18,6 +18,7 @@ import {
     useEcranAllume,
 } from '../ui';
 
+const JEUX_SANS_SIGNAL = new Set(['nuit-au-village']);
 const MOTIF_PSEUDO = '[\\p{L}\\p{N}_\\-]{3,20}';
 
 export function Manette({ profil }: { profil: Profil }) {
@@ -38,6 +39,10 @@ export function Manette({ profil }: { profil: Profil }) {
             window.clearTimeout(minuterie);
         };
     }, [erreur, refus.rang]);
+    const salonVu = useRef(false);
+    if (salle && !salle.partie) {
+        salonVu.current = true;
+    }
     const enJeu = salle?.partie?.jeu ?? '';
     useEffect(() => {
         setMenu(false);
@@ -47,10 +52,11 @@ export function Manette({ profil }: { profil: Profil }) {
     );
     const [pseudo, setPseudo] = useState(profil.pseudo);
     useEcranAllume(salle !== null);
-    useVibrationAMonTour(
+    const aMonTour =
         salle?.partie?.attendus.includes(moi?.id ?? '') === true &&
-            salle.partie.classement === null,
-    );
+        salle.partie.classement === null &&
+        !JEUX_SANS_SIGNAL.has(salle.partie.jeu);
+    useVibrationAMonTour(aMonTour);
 
     const moiJoueur = salle?.joueurs.find((joueur) => joueur.id === moi?.id);
     const pseudoServeur = moiJoueur?.pseudo;
@@ -144,8 +150,7 @@ export function Manette({ profil }: { profil: Profil }) {
         const nomDuJeu =
             jeux.find((offert) => offert.id === salle.partie?.jeu)?.nom ??
             'Partie';
-        const aMoi =
-            !classement && salle.partie.attendus.includes(moi.id ?? '');
+        const aMoi = aMonTour;
         return (
             <main class="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
                 <header
@@ -178,12 +183,14 @@ export function Manette({ profil }: { profil: Profil }) {
                         classe="absolute inset-x-0 -bottom-[5px] z-10 h-[3px]"
                     />
                 </header>
-                <Lever
-                    key={salle.partie.jeu}
-                    nom={nomDuJeu}
-                    accroche={FICHES[salle.partie.jeu]?.accroche ?? ''}
-                    grand={false}
-                />
+                {salonVu.current && (
+                    <Lever
+                        key={salle.partie.jeu}
+                        nom={nomDuJeu}
+                        accroche={FICHES[salle.partie.jeu]?.accroche ?? ''}
+                        grand={false}
+                    />
+                )}
                 <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 [&>div]:gap-2 [&>div]:p-3">
                     {classement ? (
                         <Classement
