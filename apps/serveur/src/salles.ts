@@ -139,7 +139,11 @@ export function vueSalle(
                 joueurId === null
                     ? null
                     : partie.jeu.vuePrivee(partie.etat, joueurId),
-            attendus: partie.jeu.attendus(partie.etat),
+            attendus: partie.jeu
+                .attendus(partie.etat)
+                .filter(
+                    (attendu) => !partie.jeu.discret || attendu === joueurId,
+                ),
             classement,
             bilan: classement ? partie.jeu.bilan(partie.etat) : null,
             reglages: partie.reglages,

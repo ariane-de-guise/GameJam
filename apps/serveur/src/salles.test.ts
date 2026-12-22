@@ -718,6 +718,17 @@ describe('rejouer', () => {
     });
 });
 
+describe('jeu discret', () => {
+    it('ne dit à chacun que si c’est à lui de jouer', () => {
+        const { salle } = partieLancee();
+        const partie = salle.partie as NonNullable<Salle['partie']>;
+        partie.jeu = { ...partie.jeu, discret: true };
+        expect(vueSalle(salle, null, 0).partie?.attendus).toEqual([]);
+        expect(vueSalle(salle, 'j1', 0).partie?.attendus).toEqual(['j1']);
+        expect(vueSalle(salle, 'j2', 0).partie?.attendus).toEqual([]);
+    });
+});
+
 describe('victoires de la soirée', () => {
     it('compte une victoire au premier du classement, une seule fois', () => {
         const { salles, salle } = partieLancee();
