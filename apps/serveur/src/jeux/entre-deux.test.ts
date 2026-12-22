@@ -32,6 +32,7 @@ function etatDe(surcharge: Partial<EtatEntreDeux> = {}): EtatEntreDeux {
         pari: null,
         gains: [0, 0],
         cartes: 0,
+        prolongation: 0,
         ...surcharge,
     };
 }
@@ -514,5 +515,54 @@ describe('point d’avance', () => {
         expect('etat' in duo && (duo.etat as EtatEntreDeux).scores).toEqual([
             0, 0,
         ]);
+    });
+});
+
+describe('mort subite et jeu tous ensemble', () => {
+    const enRevelation = (surcharge: Partial<EtatEntreDeux>) =>
+        etatDe({ phase: 'revelation', gains: [0, 0], ...surcharge });
+
+    it('fait jouer un tour de plus à chaque équipe quand elles finissent à égalité', () => {
+        const egalite = suite(
+            enRevelation({ scores: [10, 10], tour: 0 }),
+            'a',
+            {
+                type: 'suite',
+            },
+        );
+        expect(egalite).toMatchObject({
+            phase: 'indice',
+            tour: 1,
+            prolongation: 2,
+        });
+        const second = suite(
+            { ...egalite, phase: 'revelation', scores: [10, 12] },
+            'a',
+            { type: 'suite' },
+        );
+        expect(second).toMatchObject({
+            phase: 'indice',
+            tour: 0,
+            prolongation: 1,
+        });
+        expect(
+            suite({ ...second, phase: 'revelation', scores: [14, 12] }, 'a', {
+                type: 'suite',
+            }).phase,
+        ).toBe('fini');
+        expect(
+            suite({ ...second, phase: 'revelation', scores: [12, 12] }, 'a', {
+                type: 'suite',
+            }),
+        ).toMatchObject({ phase: 'indice', prolongation: 2 });
+    });
+
+    it('se joue tous ensemble à quatre quand le réglage le demande', () => {
+        const etat = jeu.creer(['a', 'b', 'c', 'd'], ALEA_FIXE, {
+            ...lireReglages(jeu.options, null),
+            mode: 1,
+        }) as EtatEntreDeux;
+        expect(etat).toMatchObject({ phase: 'indice', scores: [0], cartes: 7 });
+        expect(jeu.bilan({ ...etat, phase: 'fini' }).gagnants).toEqual([]);
     });
 });

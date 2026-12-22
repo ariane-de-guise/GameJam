@@ -341,3 +341,20 @@ describe('nombre de tours', () => {
         expect(partie(3)).toBe(9);
     });
 });
+
+describe('égalité finale', () => {
+    it('donne l’avantage au donneur le plus récent', () => {
+        const fin = etatDe({
+            phase: 'fini',
+            ordre: ['a', 'b', 'c'],
+            donneur: 'b',
+            points: { a: 7, b: 3, c: 7 },
+        });
+        expect(jeu.classement(fin)).toEqual(['a', 'c', 'b']);
+        expect(jeu.classement({ ...fin, donneur: 'c' })).toEqual([
+            'c',
+            'a',
+            'b',
+        ]);
+    });
+});

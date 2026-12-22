@@ -191,9 +191,6 @@ function donnerIndice(
     const type = lireChamp(coup, 'type');
     const saisie = lireChamp(coup, 'mot');
     const nombre = lireChamp(coup, 'nombre');
-    if (type === 'passer') {
-        return { etat: passerLaMain(etat, { joueur, action: 'passe' }) };
-    }
     if (
         type !== 'indice' ||
         typeof saisie !== 'string' ||
@@ -413,7 +410,7 @@ export const filRouge = definirJeu<EtatFil>({
         if (etat.phase === 'equipes') {
             return { type: 'commencer' };
         }
-        return etat.phase === 'indice' ? { type: 'passer' } : null;
+        return null;
     },
     echeance,
     bilan: (etat) => {

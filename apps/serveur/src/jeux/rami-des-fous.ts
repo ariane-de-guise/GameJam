@@ -293,7 +293,7 @@ export function satisfaire(
     const naturelles = cartes.filter((carte) => !estFou(carte));
     const permises = exigence.couleurs;
     if (
-        cartes.length !== exigence.taille ||
+        cartes.length < exigence.taille ||
         (exigence.sansFou === true && naturelles.length !== cartes.length) ||
         (permises !== undefined &&
             naturelles.some(

@@ -252,6 +252,9 @@ describe('exigences d’un programme', () => {
         ).toMatchObject({ genre: 'pareilles', de: 'a', mixte: false });
         expect(satisfaire(trois, [c('7C'), c('7P')], 'a')).toBeNull();
         expect(
+            satisfaire(trois, [c('7C'), c('7P'), c('7K'), c('7T')], 'a')?.poses,
+        ).toHaveLength(4);
+        expect(
             satisfaire(
                 { ...trois, sansFou: true },
                 [c('7C'), c('7P'), c('2T')],

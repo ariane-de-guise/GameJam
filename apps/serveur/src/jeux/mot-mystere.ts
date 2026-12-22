@@ -209,9 +209,6 @@ function deviner(etat: EtatMot, joueur: string, coup: unknown): Tour<EtatMot> {
         return { erreur: 'mot_inconnu' };
     }
     const essais = essaisDe(etat, joueur);
-    if (essais.some((essai) => essai.mot === mot)) {
-        return { erreur: 'deja_essaye' };
-    }
     return {
         etat: siToutLeMondeAFini({
             ...etat,

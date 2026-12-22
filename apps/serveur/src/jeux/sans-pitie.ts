@@ -93,7 +93,7 @@ export const PREREGLAGES: Prereglage[] = [
     {
         id: 'tournoi',
         nom: 'Tournoi',
-        description: 'Trois manches : un point par joueur battu.',
+        description: 'Trois manches : le gagnant marque les cartes des autres.',
         reglages: { main: 7, limite: 25, manches: 3 },
     },
     {
@@ -120,6 +120,7 @@ export interface EtatSP {
     oubli: string | null;
     elimines: string[];
     gagnant: string | null;
+    ecartees: CarteSP[];
     manche: number;
     points: Record<string, number>;
     dernier: EvenementSP | null;
@@ -156,7 +157,7 @@ export function creerPaquetSP(): CarteSP[] {
         }
         ajouter(couleur, 'passe', 0, 3);
         ajouter(couleur, 'inverse', 0, 3);
-        ajouter(couleur, 'plus2', 2, 2);
+        ajouter(couleur, 'plus2', 2, 3);
         ajouter(couleur, 'plus4', 4, 2);
         ajouter(couleur, 'defausse', 0, 3);
         ajouter(couleur, 'passe_tous', 0, 2);
@@ -218,14 +219,16 @@ function tirer(
 ): { etat: EtatSP; tirees: CarteSP[] } {
     let pioche = etat.pioche;
     let defausse = etat.defausse;
+    let ecartees = etat.ecartees;
     const tirees: CarteSP[] = [];
     while (!assez(tirees)) {
         if (pioche.length === 0) {
-            if (defausse.length <= 1) {
+            if (defausse.length + ecartees.length <= 1) {
                 break;
             }
-            pioche = melanger(defausse.slice(0, -1), alea);
+            pioche = melanger([...defausse.slice(0, -1), ...ecartees], alea);
             defausse = defausse.slice(-1);
+            ecartees = [];
         }
         tirees.push(pioche[0] as CarteSP);
         pioche = pioche.slice(1);
@@ -235,6 +238,7 @@ function tirer(
             ...etat,
             pioche,
             defausse,
+            ecartees,
             mains: {
                 ...etat.mains,
                 [joueur]: [...mainDe(etat, joueur), ...tirees],
@@ -254,20 +258,29 @@ function rangsDeManche(etat: EtatSP): string[] {
     ];
 }
 
+export const PRIME_PAR_ELIMINE = 250;
+
+export function valeurDeCarte(carte: CarteSP): number {
+    if (carte.genre === 'nombre') {
+        return carte.valeur;
+    }
+    return carte.couleur === null ? 50 : 20;
+}
+
 function couronner(etat: EtatSP, gagnant: string): EtatSP {
-    const clos = { ...etat, gagnant };
-    const rangs = rangsDeManche(clos);
+    const butin =
+        etat.actifs
+            .filter((joueur) => joueur !== gagnant)
+            .flatMap((joueur) => mainDe(etat, joueur))
+            .reduce((somme, carte) => somme + valeurDeCarte(carte), 0) +
+        etat.elimines.length * PRIME_PAR_ELIMINE;
     return {
-        ...clos,
-        points: Object.fromEntries(
-            etat.ordre.map((joueur) => [
-                joueur,
-                (etat.points[joueur] as number) +
-                    rangs.length -
-                    1 -
-                    rangs.indexOf(joueur),
-            ]),
-        ),
+        ...etat,
+        gagnant,
+        points: {
+            ...etat.points,
+            [gagnant]: (etat.points[gagnant] as number) + butin,
+        },
     };
 }
 
@@ -309,6 +322,7 @@ function distribuer(
         oubli: null,
         elimines: [],
         gagnant: null,
+        ecartees: [],
         dernier: null,
     };
 }
@@ -324,7 +338,7 @@ function appliquerLimite(etat: EtatSP, joueur: string): EtatSP {
         actifs,
         elimines: [...etat.elimines, joueur],
         mains: { ...etat.mains, [joueur]: [] },
-        pioche: [...etat.pioche, ...main],
+        ecartees: [...etat.ecartees, ...main],
         dernier: {
             joueur,
             action: 'elimine',
@@ -544,7 +558,7 @@ export const sansPitie = definirJeu<EtatSP>({
     id: 'sans-pitie',
     nom: 'Sans Pitié',
     joueursMin: 2,
-    joueursMax: 10,
+    joueursMax: 6,
     options: REGLAGES,
 
     prereglages: PREREGLAGES,

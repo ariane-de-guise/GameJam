@@ -77,6 +77,16 @@ export const REGLAGES: OptionJeu[] = [
         ],
         defaut: LETTRES_MIN,
     },
+    {
+        id: 'objectif',
+        nom: 'Fin de la partie',
+        choix: [
+            { valeur: 0, nom: 'Après les manches' },
+            { valeur: 50, nom: 'Premier à 50 points' },
+            { valeur: 100, nom: 'Premier à 100 points' },
+        ],
+        defaut: 0,
+    },
 ];
 
 export const PREREGLAGES: Prereglage[] = [
@@ -84,25 +94,49 @@ export const PREREGLAGES: Prereglage[] = [
         id: 'classique',
         nom: 'Classique',
         description: 'Grille 4 × 4, trois manches de 3 minutes.',
-        reglages: { grille: 4, manches: 3, duree: 180000, lettres: 3 },
+        reglages: {
+            grille: 4,
+            manches: 3,
+            duree: 180000,
+            lettres: 3,
+            objectif: 0,
+        },
     },
     {
         id: 'eclair',
         nom: 'Éclair',
         description: 'Une manche de 2 minutes.',
-        reglages: { grille: 4, manches: 1, duree: 120000, lettres: 3 },
+        reglages: {
+            grille: 4,
+            manches: 1,
+            duree: 120000,
+            lettres: 3,
+            objectif: 0,
+        },
     },
     {
         id: 'grande-grille',
         nom: 'Grande grille',
         description: 'Grille 5 × 5, mots de 4 lettres au moins.',
-        reglages: { grille: 5, manches: 3, duree: 180000, lettres: 4 },
+        reglages: {
+            grille: 5,
+            manches: 3,
+            duree: 180000,
+            lettres: 4,
+            objectif: 0,
+        },
     },
     {
         id: 'marathon',
         nom: 'Marathon',
         description: 'Cinq manches de 5 minutes sur la grande grille.',
-        reglages: { grille: 5, manches: 5, duree: 300000, lettres: 4 },
+        reglages: {
+            grille: 5,
+            manches: 5,
+            duree: 300000,
+            lettres: 4,
+            objectif: 0,
+        },
     },
 ];
 
@@ -269,11 +303,17 @@ function jouer(
         return { erreur: 'coup_invalide' };
     }
     return {
-        etat:
-            etat.manche === (etat.regles.manches as number)
-                ? { ...etat, phase: 'fini' }
-                : nouvelleManche(etat, alea),
+        etat: estTerminee(etat)
+            ? { ...etat, phase: 'fini' }
+            : nouvelleManche(etat, alea),
     };
+}
+
+function estTerminee(etat: EtatSecoue): boolean {
+    const objectif = etat.regles.objectif as number;
+    return objectif > 0
+        ? Math.max(...Object.values(etat.points)) >= objectif
+        : etat.manche === (etat.regles.manches as number);
 }
 
 function attendus(etat: EtatSecoue): string[] {
@@ -332,6 +372,7 @@ export const secoueLettres = definirJeu<EtatSecoue>({
         phase: etat.phase,
         manche: etat.manche,
         manches: etat.regles.manches as number,
+        objectif: etat.regles.objectif as number,
         grille: etat.grille,
         prets: etat.prets,
         nombres: Object.fromEntries(

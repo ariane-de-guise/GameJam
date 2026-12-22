@@ -46,6 +46,15 @@ export const REGLAGES: OptionJeu[] = [
         ],
         defaut: DELAI_REGLAGE_MS,
     },
+    {
+        id: 'mode',
+        nom: 'Façon de jouer',
+        choix: [
+            { valeur: 0, nom: 'Équipes dès 4 joueurs' },
+            { valeur: 1, nom: 'Tous ensemble' },
+        ],
+        defaut: 0,
+    },
 ];
 
 export const PREREGLAGES: Prereglage[] = [
@@ -53,19 +62,19 @@ export const PREREGLAGES: Prereglage[] = [
         id: 'classique',
         nom: 'Classique',
         description: 'Première équipe à 10 points.',
-        reglages: { points: 10, reglage: 120000 },
+        reglages: { points: 10, reglage: 120000, mode: 0 },
     },
     {
         id: 'eclair',
         nom: 'Éclair',
         description: '7 points et une minute pour le curseur.',
-        reglages: { points: 7, reglage: 60000 },
+        reglages: { points: 7, reglage: 60000, mode: 0 },
     },
     {
         id: 'marathon',
         nom: 'Marathon',
         description: '15 points, trois minutes pour débattre.',
-        reglages: { points: 15, reglage: 180000 },
+        reglages: { points: 15, reglage: 180000, mode: 0 },
     },
 ];
 
@@ -87,12 +96,13 @@ export interface EtatEntreDeux {
     pari: Cote | null;
     gains: number[];
     cartes: number;
+    prolongation: number;
 }
 
 const NOMS_EQUIPES = ['Corail', 'Azur'];
 
-function ensemble(etat: Pick<EtatEntreDeux, 'ordre'>): boolean {
-    return etat.ordre.length < JOUEURS_PAR_EQUIPES;
+function ensemble(etat: Pick<EtatEntreDeux, 'ordre' | 'regles'>): boolean {
+    return etat.ordre.length < JOUEURS_PAR_EQUIPES || etat.regles.mode === 1;
 }
 
 export function pointsDeLEcart(ecart: number): number {
@@ -193,13 +203,23 @@ function continuer(etat: EtatEntreDeux, alea: Alea): EtatEntreDeux {
             ? nouvelleManche(etat, 0, alea)
             : { ...etat, phase: 'fini' };
     }
-    const meneuse = [0, 1].find(
-        (equipe) =>
-            (etat.scores[equipe] as number) >= (etat.regles.points as number) &&
-            (etat.scores[equipe] as number) >
-                (etat.scores[1 - equipe] as number),
-    );
-    if (meneuse !== undefined) {
+    const [corail, azur] = etat.scores as [number, number];
+    const objectif = etat.regles.points as number;
+    if (etat.prolongation > 1) {
+        return nouvelleManche(
+            { ...etat, prolongation: etat.prolongation - 1 },
+            1 - etat.tour,
+            alea,
+        );
+    }
+    if (corail === azur && corail >= objectif) {
+        return nouvelleManche(
+            { ...etat, prolongation: 2 },
+            1 - etat.tour,
+            alea,
+        );
+    }
+    if (Math.max(corail, azur) >= objectif && corail !== azur) {
         return { ...etat, phase: 'fini' };
     }
     const rattrapage =
@@ -382,6 +402,7 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
             pari: null,
             gains: [0, 0],
             cartes: 0,
+            prolongation: 0,
         };
         if (!ensemble(depart)) {
             return depart;

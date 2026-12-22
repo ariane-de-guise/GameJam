@@ -108,6 +108,16 @@ export function ecart(a: number, b: number): number {
     );
 }
 
+function anciennete(etat: EtatNuancier, joueur: string): number {
+    const nombre = etat.ordre.length;
+    return (
+        (etat.ordre.indexOf(etat.donneur) -
+            etat.ordre.indexOf(joueur) +
+            nombre) %
+        nombre
+    );
+}
+
 export function pointsDuPion(distance: number): number {
     return Math.max(0, 3 - distance);
 }
@@ -350,7 +360,8 @@ export const nuancier = definirJeu<EtatNuancier>({
         etat.phase === 'fini'
             ? [...etat.ordre].sort(
                   (a, b) =>
-                      (etat.points[b] as number) - (etat.points[a] as number),
+                      (etat.points[b] as number) - (etat.points[a] as number) ||
+                      anciennete(etat, a) - anciennete(etat, b),
               )
             : null,
     vuePublique: (etat) => {

@@ -146,7 +146,7 @@ describe('deviner', () => {
                 indices: ['absent', 'absent', 'absent', 'absent', 'place'],
             },
         ]);
-        expect(refus(apres, 'a', essayer('eleve'))).toBe('deja_essaye');
+        expect(refus(apres, 'a', essayer('eleve'))).toBeNull();
     });
 
     it('arrête un joueur qui a trouvé, abandonné ou épuisé ses essais', () => {
