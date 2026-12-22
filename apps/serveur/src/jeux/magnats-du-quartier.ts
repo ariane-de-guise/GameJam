@@ -193,6 +193,7 @@ export interface Enchere {
     meneur: string | null;
     actifs: string[];
     tourDe: string;
+    passes: number;
 }
 
 export type Retour = 'lancer' | 'fin';
@@ -205,7 +206,7 @@ export interface Offre {
     argent: number;
     sortiesDonnees: number;
     sortiesRecues: number;
-    reprise: Retour | 'achat';
+    reprise: Retour | 'achat' | 'dette';
 }
 
 export const REGLAGES: OptionJeu[] = [
@@ -628,6 +629,23 @@ function passerLaMain(etat: EtatMagnats): EtatMagnats {
     };
 }
 
+export function liquidites(etat: EtatMagnats, joueur: string): number {
+    return Object.entries(etat.proprietaires)
+        .filter(([, proprietaire]) => proprietaire === joueur)
+        .reduce(
+            (somme, [cle]) => {
+                const indice = Number(cle);
+                const bien = caseDe(indice);
+                return (
+                    somme +
+                    (etat.hypotheques.includes(indice) ? 0 : bien.prix / 2) +
+                    (niveauDe(etat, indice) * bien.maison) / 2
+                );
+            },
+            argentDe(etat, joueur),
+        );
+}
+
 export function fortune(etat: EtatMagnats, joueur: string): number {
     return Object.entries(etat.proprietaires)
         .filter(([, proprietaire]) => proprietaire === joueur)
@@ -683,6 +701,7 @@ function ouvrirEnchere(
             meneur: null,
             actifs,
             tourDe: premier,
+            passes: 0,
         },
     };
 }
@@ -699,11 +718,10 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
     const joueur = enchere.tourDe;
     const type = lireChamp(coup, 'type');
     const montant = lireChamp(coup, 'montant');
-    const rang = enchere.actifs.indexOf(joueur);
-    const apres = [
-        ...enchere.actifs.slice(rang + 1),
-        ...enchere.actifs.slice(0, rang),
-    ];
+    const nombre = enchere.actifs.length;
+    const prochain = enchere.actifs[
+        (enchere.actifs.indexOf(joueur) + 1) % nombre
+    ] as string;
     if (type === 'miser') {
         if (
             !Number.isInteger(montant) ||
@@ -712,7 +730,7 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
         ) {
             return { erreur: 'mise_invalide' };
         }
-        if (apres.length === 0) {
+        if (nombre === 1) {
             return {
                 etat: apresEnchere(
                     attribuer(etat, joueur, enchere.case, montant as number),
@@ -726,7 +744,8 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
                     ...enchere,
                     mise: montant as number,
                     meneur: joueur,
-                    tourDe: apres[0] as string,
+                    tourDe: prochain,
+                    passes: 0,
                 },
             },
         };
@@ -734,22 +753,29 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
     if (type !== 'passer') {
         return { erreur: 'coup_invalide' };
     }
-    if (apres.length === 0) {
-        return { etat: apresEnchere(etat) };
+    const passes = enchere.passes + 1;
+    if (enchere.meneur === null) {
+        return passes >= nombre
+            ? { etat: apresEnchere(etat) }
+            : {
+                  etat: {
+                      ...etat,
+                      enchere: { ...enchere, passes, tourDe: prochain },
+                  },
+              };
     }
-    if (apres.length === 1 && apres[0] === enchere.meneur) {
-        return {
-            etat: apresEnchere(
-                attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
-            ),
-        };
-    }
-    return {
-        etat: {
-            ...etat,
-            enchere: { ...enchere, actifs: apres, tourDe: apres[0] as string },
-        },
-    };
+    return passes >= nombre - 1
+        ? {
+              etat: apresEnchere(
+                  attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
+              ),
+          }
+        : {
+              etat: {
+                  ...etat,
+                  enchere: { ...enchere, passes, tourDe: prochain },
+              },
+          };
 }
 
 type Gestion = 'construire' | 'vendre' | 'hypothequer' | 'lever';
@@ -1210,8 +1236,13 @@ function jouer(
         if (joueur !== dette.debiteur) {
             return { erreur: 'pas_ton_tour' };
         }
+        if (type === 'proposer') {
+            return proposer(etat, joueur, coup);
+        }
         if (type === 'faillite') {
-            return { etat: faillite(etat, alea) };
+            return liquidites(etat, joueur) >= dette.montant
+                ? { erreur: 'peut_payer' }
+                : { etat: faillite(etat, alea) };
         }
         if (type !== 'payer') {
             return { erreur: 'coup_invalide' };

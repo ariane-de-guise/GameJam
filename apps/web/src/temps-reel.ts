@@ -158,6 +158,8 @@ const ERREURS: Record<string, string> = {
         'Écris un seul mot pour le premier indice, deux au plus pour le second.',
     case_prise: 'Un pion occupe déjà cette case.',
     argent_insuffisant: 'Tu n’as pas assez d’argent.',
+    peut_payer:
+        'Tu peux encore payer : démolis, hypothèque ou vends un bien avant de parler de faillite.',
     ressources_insuffisantes: 'Il te manque des ressources.',
     emplacement_invalide: 'On ne peut rien poser à cet endroit.',
     plus_de_pieces: 'Tu as déjà posé toutes tes pièces de ce genre.',

@@ -807,7 +807,10 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
         phase === 'dette' && vue.dette?.debiteur === id ? vue.dette : null;
     const enJeu = joueurs.filter((joueur) => !vue.faillis.includes(joueur.id));
     const peutProposer =
-        (phase === 'lancer' || phase === 'fin' || phase === 'achat') &&
+        (phase === 'lancer' ||
+            phase === 'fin' ||
+            phase === 'achat' ||
+            (phase === 'dette' && vue.dette?.debiteur === id)) &&
         enJeu.length > 1 &&
         enJeu.some((joueur) => joueur.id === id);
     const maisonsLibres =
