@@ -24,31 +24,6 @@ interface VuePrivee {
     mots: string[];
 }
 
-function Grille({ lettres, grande }: { lettres: string[]; grande: boolean }) {
-    const large = lettres.length > 16;
-    const taille = grande
-        ? large
-            ? 'h-20 w-20 rounded-2xl text-5xl'
-            : 'h-24 w-24 rounded-2xl text-6xl'
-        : large
-          ? 'h-12 w-12 rounded-xl text-2xl'
-          : 'h-14 w-14 rounded-xl text-3xl';
-    return (
-        <div
-            class={`grid ${large ? 'grid-cols-5' : 'grid-cols-4'} ${grande ? 'gap-3' : 'gap-2'}`}
-        >
-            {lettres.map((lettre, rang) => (
-                <span
-                    key={rang}
-                    class={`flex items-center justify-center border-2 border-[#0f2240] bg-white font-titre font-extrabold text-[#0f2240] ${taille}`}
-                >
-                    {lettre}
-                </span>
-            ))}
-        </div>
-    );
-}
-
 function pointsDuMot(mot: string): number {
     if (mot.length <= 4) {
         return 1;
@@ -195,86 +170,405 @@ function ListeDeMots({ mots }: { mots: MotJuge[] }) {
     );
 }
 
+function cheminDuMot(grille: string[], mot: string): number[] {
+    const cote = grille.length > 16 ? 5 : 4;
+    const voisines = (a: number, b: number) =>
+        a !== b &&
+        Math.abs((a % cote) - (b % cote)) <= 1 &&
+        Math.abs(Math.floor(a / cote) - Math.floor(b / cote)) <= 1;
+    const chercher = (chemin: number[]): number[] | null => {
+        if (chemin.length === mot.length) {
+            return chemin;
+        }
+        const dernier = chemin.at(-1);
+        for (let rang = 0; rang < grille.length; rang++) {
+            if (
+                grille[rang] === mot[chemin.length] &&
+                !chemin.includes(rang) &&
+                (dernier === undefined || voisines(dernier, rang))
+            ) {
+                const suite = chercher([...chemin, rang]);
+                if (suite) {
+                    return suite;
+                }
+            }
+        }
+        return null;
+    };
+    return chercher([]) ?? [];
+}
+
+function GrilleTele({
+    lettres,
+    chemin,
+    annule,
+    manche,
+    petite = false,
+}: {
+    lettres: string[];
+    chemin: number[];
+    annule: boolean;
+    manche: number;
+    petite?: boolean;
+}) {
+    const cote = lettres.length > 16 ? 5 : 4;
+    let taille =
+        cote === 5
+            ? 'h-[4.4rem] w-[4.4rem] text-5xl'
+            : 'h-[5.6rem] w-[5.6rem] text-6xl';
+    if (petite) {
+        taille =
+            cote === 5
+                ? 'h-[3.7rem] w-[3.7rem] text-4xl'
+                : 'h-[4.7rem] w-[4.7rem] text-5xl';
+    }
+    const centre = (rang: number) =>
+        `${String((rang % cote) + 0.5)},${String(Math.floor(rang / cote) + 0.5)}`;
+    return (
+        <div class="relative shrink-0">
+            <div
+                class={`grid gap-[0.6rem] ${cote === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}
+            >
+                {lettres.map((lettre, rang) => {
+                    const place = chemin.indexOf(rang);
+                    let fond = 'bg-white';
+                    if (place >= 0) {
+                        fond = annule ? 'bg-[#ffd3a8]' : 'bg-[#6ee7c5]';
+                    } else if (chemin.length > 0) {
+                        fond = 'bg-white opacity-35';
+                    }
+                    return (
+                        <span
+                            key={`${String(manche)}-${String(rang)}`}
+                            class={`anim-culbute flex items-center justify-center rounded-2xl border-[0.15rem] border-[#0f2240] font-titre font-extrabold text-[#0f2240] transition-[background-color,opacity,transform] duration-200 ${taille} ${fond} ${place >= 0 ? 'scale-105' : ''}`}
+                            style={{
+                                animationDelay: `${String(((rang * 7) % 16) * 0.04)}s`,
+                            }}
+                        >
+                            {lettre}
+                        </span>
+                    );
+                })}
+            </div>
+            {chemin.length > 1 && (
+                <svg
+                    viewBox={`0 0 ${String(cote)} ${String(cote)}`}
+                    class="pointer-events-none absolute inset-0 h-full w-full"
+                    aria-hidden="true"
+                >
+                    <polyline
+                        points={chemin.map(centre).join(' ')}
+                        fill="none"
+                        stroke="#0f2240"
+                        stroke-opacity="0.35"
+                        stroke-width="0.09"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            )}
+        </div>
+    );
+}
+
+interface MotRevele {
+    mot: string;
+    points: number;
+    trouveurs: string[];
+}
+
+function motsReveles(vue: VuePublique): MotRevele[] {
+    const parMot = new Map<string, MotRevele>();
+    for (const [joueur, mots] of Object.entries(vue.mots ?? {})) {
+        for (const { mot, points } of mots) {
+            const connu = parMot.get(mot) ?? { mot, points, trouveurs: [] };
+            connu.trouveurs.push(joueur);
+            parMot.set(mot, connu);
+        }
+    }
+    return [...parMot.values()].sort(
+        (a, b) =>
+            a.mot.length - b.mot.length ||
+            a.points - b.points ||
+            a.mot.localeCompare(b.mot),
+    );
+}
+
+function Revelation({ salle }: PropsEcran) {
+    const vue = salle.partie.publique as VuePublique;
+    const { joueurs } = salle.partie;
+    const mots = motsReveles(vue);
+    const [rang, setRang] = useState(-1);
+    const nombre = mots.length;
+    const pas = Math.max(550, Math.min(1500, 24_000 / Math.max(1, nombre)));
+    useEffect(() => {
+        const minuterie = window.setInterval(() => {
+            setRang((avant) => (avant < nombre ? avant + 1 : avant));
+        }, pas);
+        return () => {
+            window.clearInterval(minuterie);
+        };
+    }, [nombre, pas]);
+
+    const fini = rang >= nombre;
+    const courant = fini ? null : (mots[rang] ?? null);
+    const comptes = mots.slice(0, Math.min(rang + 1, nombre));
+    const gainDe = (id: string) =>
+        comptes
+            .filter((mot) => mot.trouveurs.includes(id))
+            .reduce((somme, mot) => somme + mot.points, 0);
+    const trouvesDe = (id: string) =>
+        comptes.filter((mot) => mot.trouveurs.includes(id)).length;
+    const sommet = Math.max(
+        1,
+        ...joueurs.map((joueur) => vue.gains[joueur.id] ?? 0),
+    );
+    const meilleur = [...mots]
+        .filter((mot) => mot.points > 0)
+        .sort((a, b) => b.points - a.points || b.mot.length - a.mot.length)[0];
+    const chemin = courant ? cheminDuMot(vue.grille, courant.mot) : [];
+    const annule = courant !== null && courant.points === 0;
+
+    let annonce = (
+        <p class="text-3xl text-ardoise">Les mots de la manche arrivent…</p>
+    );
+    if (nombre === 0) {
+        annonce = (
+            <p class="text-3xl text-ardoise">Aucun mot trouvé cette manche.</p>
+        );
+    } else if (courant) {
+        annonce = (
+            <div key={rang} class="anim-envol flex flex-col gap-[0.5rem]">
+                <p class="flex flex-wrap items-center gap-[0.8rem]">
+                    <span
+                        class={`rounded-full border-[0.15rem] border-[#0f2240] px-[1.4rem] py-[0.2rem] font-titre text-6xl font-extrabold tracking-wider text-[#0f2240] ${annule ? 'bg-[#ffd3a8] line-through decoration-[0.25rem]' : 'bg-[#6ee7c5]'}`}
+                    >
+                        {courant.mot}
+                    </span>
+                    <span class="font-titre text-6xl font-extrabold">
+                        {annule ? '0' : `+${String(courant.points)}`}
+                    </span>
+                </p>
+                <p class="text-2xl text-ardoise">
+                    {annule
+                        ? `Trouvé par ${String(courant.trouveurs.length)} joueurs : il ne rapporte rien.`
+                        : `Trouvé par ${courant.trouveurs
+                              .map(
+                                  (id) =>
+                                      joueurs.find((joueur) => joueur.id === id)
+                                          ?.pseudo ?? '',
+                              )
+                              .join('')} seulement.`}
+                </p>
+            </div>
+        );
+    } else if (fini) {
+        annonce = (
+            <div class="anim-envol flex flex-col gap-[0.4rem]">
+                <p class="font-titre text-5xl font-extrabold">
+                    Manche terminée
+                </p>
+                {meilleur && (
+                    <p class="text-2xl text-ardoise">
+                        Plus beau mot : {meilleur.mot} (+{meilleur.points}), par{' '}
+                        {joueurs.find(
+                            (joueur) => joueur.id === meilleur.trouveurs[0],
+                        )?.pseudo ?? ''}
+                        .
+                    </p>
+                )}
+                <p class="text-2xl text-ardoise">
+                    La suite se lance sur un cellulaire.
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <div class="flex min-h-0 flex-1 flex-col gap-[1rem]">
+            <div class="flex min-h-0 flex-1 items-center gap-[2.5rem]">
+                <GrilleTele
+                    lettres={vue.grille}
+                    chemin={chemin}
+                    annule={annule}
+                    manche={-vue.manche}
+                    petite
+                />
+                <div class="flex min-w-0 flex-1 flex-col gap-[1rem]">
+                    <div class="min-h-[9rem]">{annonce}</div>
+                    <div class="flex items-center gap-[1rem] text-xl text-ardoise">
+                        <div class="h-[0.5rem] flex-1 overflow-hidden rounded-full bg-brume/25">
+                            <div
+                                class="h-full rounded-full bg-lien transition-[width] duration-300"
+                                style={{
+                                    width: `${String(nombre === 0 ? 100 : (Math.min(rang + 1, nombre) / nombre) * 100)}%`,
+                                }}
+                            />
+                        </div>
+                        <span class="shrink-0 tabular-nums">
+                            mot {Math.max(0, Math.min(rang + 1, nombre))} sur{' '}
+                            {nombre}
+                        </span>
+                    </div>
+                    <p class="text-lg text-ardoise">
+                        3 ou 4 lettres : 1 point · 5 : 2 · 6 : 3 · 7 : 5 · 8 et
+                        plus : 11 · un mot trouvé à plusieurs : 0
+                    </p>
+                </div>
+            </div>
+            <ul
+                class="grid shrink-0 items-end gap-[0.8rem]"
+                style={{
+                    gridTemplateColumns: `repeat(${String(joueurs.length)}, minmax(0, 1fr))`,
+                }}
+            >
+                {joueurs.map((joueur, place) => {
+                    const gain = gainDe(joueur.id);
+                    const touche = courant?.trouveurs.includes(joueur.id);
+                    return (
+                        <li
+                            key={joueur.id}
+                            class="relative flex flex-col items-center gap-[0.3rem]"
+                        >
+                            {touche && (
+                                <span
+                                    key={rang}
+                                    class={`anim-envol absolute -top-[2.4rem] font-titre text-3xl font-extrabold ${annule ? 'text-[#ffd3a8]' : 'text-[#6ee7c5]'}`}
+                                >
+                                    {annule
+                                        ? '0'
+                                        : `+${String(courant?.points ?? 0)}`}
+                                </span>
+                            )}
+                            <div
+                                class={`flex w-full flex-col items-center justify-end rounded-t-2xl border-2 border-b-0 px-[0.5rem] pt-[0.4rem] transition-[height,border-color] duration-300 ${touche ? 'border-lien' : 'border-brume'} bg-surface`}
+                                style={{
+                                    height: `${String(3 + (gain / sommet) * 3.5)}rem`,
+                                }}
+                            >
+                                <span class="font-titre text-4xl font-extrabold tabular-nums">
+                                    {gain}
+                                </span>
+                            </div>
+                            <div
+                                class={`flex w-full items-center gap-[0.5rem] rounded-b-2xl border-2 bg-surface px-[0.6rem] py-[0.3rem] ${touche ? 'border-lien' : 'border-brume'}`}
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    class="h-[1rem] w-[1rem] shrink-0 rounded-full"
+                                    style={{
+                                        backgroundColor:
+                                            COULEURS_JOUEURS[
+                                                place % COULEURS_JOUEURS.length
+                                            ],
+                                    }}
+                                />
+                                <span class="min-w-0 flex-1 truncate text-xl font-bold">
+                                    {joueur.pseudo}
+                                </span>
+                                <span class="shrink-0 text-base text-ardoise">
+                                    {trouvesDe(joueur.id)} mot
+                                    {trouvesDe(joueur.id) > 1 ? 's' : ''} ·{' '}
+                                    {(vue.points[joueur.id] ?? 0) -
+                                        (vue.gains[joueur.id] ?? 0) +
+                                        gain}{' '}
+                                    pts
+                                </span>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
 export function EcranSecoue({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
     const secondes = useSecondes(salle.partie);
-    const enRecherche = vue.phase === 'recherche';
-    return (
-        <div class="flex min-h-0 flex-1 flex-col gap-5">
-            <div class="flex items-baseline justify-between gap-6">
-                <p class="font-main text-5xl text-lien">
-                    {enRecherche
-                        ? 'Trouvez le plus de mots possible'
-                        : 'Les mots trouvés'}
-                </p>
-                <p class="text-2xl text-ardoise">
-                    Manche {vue.manche} de {vue.manches}
-                    {enRecherche &&
-                        secondes !== null &&
-                        ` · ${String(secondes)} s`}
-                </p>
+    const enTete = (
+        <div class="flex items-baseline justify-between gap-6">
+            <p class="font-main text-5xl text-lien">
+                {vue.phase === 'recherche'
+                    ? 'Trouvez le plus de mots possible'
+                    : 'Les mots de chacun'}
+            </p>
+            <p class="text-2xl text-ardoise">
+                Manche {vue.manche} de {vue.manches}
+                {vue.phase === 'recherche' &&
+                    secondes !== null &&
+                    ` · ${String(secondes)} s`}
+            </p>
+        </div>
+    );
+    if (vue.phase !== 'recherche') {
+        return (
+            <div class="flex min-h-0 flex-1 flex-col gap-[1rem]">
+                {enTete}
+                <Revelation key={vue.manche} salle={salle} />
             </div>
-            <div class="flex min-h-0 flex-1 items-center gap-10">
-                <div class="shrink-0">
-                    <Grille lettres={vue.grille} grande />
-                </div>
-                <ul class="flex min-w-0 flex-1 flex-col gap-3">
-                    {joueurs.map((joueur, rang) => {
-                        const gain = vue.gains[joueur.id];
-                        const nombre = vue.nombres[joueur.id] ?? 0;
-                        return (
-                            <li
-                                key={joueur.id}
-                                class={`flex flex-col gap-1 rounded-2xl border-2 border-brume bg-surface px-4 py-2 ${joueur.connecte ? '' : 'opacity-60'}`}
-                            >
-                                <span class="flex items-center gap-2">
-                                    <svg
-                                        aria-hidden="true"
-                                        viewBox="0 0 2 2"
-                                        class="h-4 w-4 shrink-0"
-                                    >
-                                        <circle
-                                            cx="1"
-                                            cy="1"
-                                            r="1"
-                                            fill={
-                                                COULEURS_JOUEURS[
-                                                    rang %
-                                                        COULEURS_JOUEURS.length
-                                                ]
-                                            }
-                                        />
-                                    </svg>
-                                    <span class="truncate text-2xl font-bold">
-                                        {joueur.pseudo}
-                                    </span>
-                                    <span class="ml-auto shrink-0 text-xl">
-                                        {vue.points[joueur.id] ?? 0} point
-                                        {(vue.points[joueur.id] ?? 0) > 1
-                                            ? 's'
-                                            : ''}
-                                        {gain !== undefined &&
-                                            ` (+${String(gain)})`}
-                                    </span>
-                                </span>
-                                <span class="text-lg">
-                                    {vue.mots ? (
-                                        <ListeDeMots
-                                            mots={vue.mots[joueur.id] ?? []}
-                                        />
-                                    ) : (
-                                        <span class="text-ardoise">
-                                            {nombre} mot{nombre > 1 ? 's' : ''}
-                                            {vue.prets.includes(joueur.id) &&
-                                                ' · a fini'}
-                                        </span>
-                                    )}
-                                </span>
-                            </li>
-                        );
-                    })}
-                </ul>
+        );
+    }
+    const moitie = Math.ceil(joueurs.length / 2);
+    const colonne = (liste: typeof joueurs, decalage: number) => (
+        <ul class="flex min-w-0 flex-1 flex-col justify-center gap-[0.8rem]">
+            {liste.map((joueur, place) => {
+                const nombre = vue.nombres[joueur.id] ?? 0;
+                return (
+                    <li
+                        key={joueur.id}
+                        class={`flex items-center gap-[0.8rem] rounded-2xl border-2 bg-surface px-[1rem] py-[0.6rem] ${vue.prets.includes(joueur.id) ? 'border-brume opacity-70' : 'border-lien'} ${joueur.connecte ? '' : 'opacity-50'}`}
+                    >
+                        <span
+                            aria-hidden="true"
+                            class="flex h-[2.8rem] w-[2.8rem] shrink-0 items-center justify-center rounded-full border-2 border-[#0f2240] font-titre text-2xl font-extrabold text-[#0f2240]"
+                            style={{
+                                backgroundColor:
+                                    COULEURS_JOUEURS[
+                                        (place + decalage) %
+                                            COULEURS_JOUEURS.length
+                                    ],
+                            }}
+                        >
+                            {joueur.pseudo.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate text-2xl font-bold">
+                                {joueur.pseudo}
+                            </span>
+                            <span class="text-lg text-ardoise">
+                                {vue.prets.includes(joueur.id)
+                                    ? 'a fini'
+                                    : `${String(vue.points[joueur.id] ?? 0)} pts`}
+                            </span>
+                        </span>
+                        <span
+                            key={nombre}
+                            class="anim-pop shrink-0 text-right font-titre text-4xl font-extrabold tabular-nums"
+                        >
+                            {nombre}
+                            <span class="ml-[0.3rem] text-lg font-semibold text-ardoise">
+                                mot{nombre > 1 ? 's' : ''}
+                            </span>
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+    return (
+        <div class="flex min-h-0 flex-1 flex-col gap-[1rem]">
+            {enTete}
+            <div class="flex min-h-0 flex-1 items-center gap-[2rem]">
+                {colonne(joueurs.slice(0, moitie), 0)}
+                <GrilleTele
+                    lettres={vue.grille}
+                    chemin={[]}
+                    annule={false}
+                    manche={vue.manche}
+                />
+                {colonne(joueurs.slice(moitie), moitie)}
             </div>
         </div>
     );

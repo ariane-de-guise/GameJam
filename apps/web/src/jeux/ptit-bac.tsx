@@ -215,6 +215,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
     const [refuses, setRefuses] = useState<string[]>([]);
     const [courante, setCourante] = useState(0);
     const [revision, setRevision] = useState(false);
+    const [page, setPage] = useState(0);
     const remplies = saisies.filter((saisie) => saisie !== '').length;
     const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
     const id = moi.id ?? '';
@@ -224,6 +225,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
         setRefuses([]);
         setCourante(0);
         setRevision(false);
+        setPage(0);
     }, [manche]);
 
     useEffect(
@@ -360,60 +362,92 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
 
     if (vue.phase === 'vote' && vue.reponses && !vue.votants.includes(id)) {
         const { reponses } = vue;
+        const aVoter = vue.categories
+            .map((categorie, rang) => ({
+                categorie,
+                proposees: joueurs.flatMap((joueur) => {
+                    const reponse = reponses[joueur.id]?.[rang];
+                    return joueur.id !== id && reponse?.aJuger ? [reponse] : [];
+                }),
+            }))
+            .filter((groupe) => groupe.proposees.length > 0);
+        const groupeCourant = aVoter[Math.min(page, aVoter.length - 1)];
         return (
             <Cadre>
                 {entete}
                 <p class="font-semibold">
                     L'arbitre est absent. Touche les réponses que tu refuses,
-                    puis envoie ton vote.
+                    catégorie par catégorie, puis envoie ton vote.
                 </p>
-                {vue.categories.map((categorie, rang) => {
-                    const proposees = joueurs.flatMap((joueur) => {
-                        const reponse = reponses[joueur.id]?.[rang];
-                        return joueur.id !== id && reponse?.aJuger
-                            ? [reponse]
-                            : [];
-                    });
-                    if (proposees.length === 0) {
-                        return null;
-                    }
-                    return (
-                        <div key={categorie} class="flex flex-col gap-1">
-                            <p class="text-sm text-ardoise">{categorie}</p>
-                            <div class="flex flex-wrap gap-2">
-                                {proposees.map((reponse) => {
-                                    const refusee = refuses.includes(
-                                        reponse.id,
-                                    );
-                                    return (
-                                        <button
-                                            key={reponse.id}
-                                            type="button"
-                                            aria-pressed={refusee}
-                                            onClick={() => {
-                                                setRefuses(
-                                                    refusee
-                                                        ? refuses.filter(
-                                                              (autre) =>
-                                                                  autre !==
-                                                                  reponse.id,
-                                                          )
-                                                        : [
-                                                              ...refuses,
+                <div class="flex flex-wrap gap-1.5">
+                    {aVoter.map((groupe, rang) => (
+                        <button
+                            key={groupe.categorie}
+                            type="button"
+                            aria-label={groupe.categorie}
+                            aria-current={rang === page}
+                            onClick={() => {
+                                setPage(rang);
+                            }}
+                            class={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-encre text-xs font-bold ${rang === page ? 'bg-bleu text-white' : groupe.proposees.some((reponse) => refuses.includes(reponse.id)) ? 'bg-[#ff9ec4] text-[#0f2240]' : 'bg-surface'}`}
+                        >
+                            {rang + 1}
+                        </button>
+                    ))}
+                </div>
+                {groupeCourant && (
+                    <div class="flex flex-col gap-2">
+                        <p class="font-titre text-xl font-extrabold">
+                            {groupeCourant.categorie}
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            {groupeCourant.proposees.map((reponse) => {
+                                const refusee = refuses.includes(reponse.id);
+                                return (
+                                    <button
+                                        key={reponse.id}
+                                        type="button"
+                                        aria-pressed={refusee}
+                                        onClick={() => {
+                                            setRefuses(
+                                                refusee
+                                                    ? refuses.filter(
+                                                          (autre) =>
+                                                              autre !==
                                                               reponse.id,
-                                                          ],
-                                                );
-                                            }}
-                                            class={`min-h-11 rounded-xl border-2 border-encre px-3 py-1 font-semibold ${refusee ? 'bg-[#ff9ec4] text-[#0f2240] line-through' : 'bg-surface text-encre'}`}
-                                        >
-                                            {reponse.texte}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                                                      )
+                                                    : [...refuses, reponse.id],
+                                            );
+                                        }}
+                                        class={`min-h-11 rounded-xl border-2 border-encre px-3 py-1 font-semibold ${refusee ? 'bg-[#ff9ec4] text-[#0f2240] line-through' : 'bg-surface text-encre'}`}
+                                    >
+                                        {reponse.texte}
+                                    </button>
+                                );
+                            })}
                         </div>
-                    );
-                })}
+                        <div class="grid grid-cols-2 gap-2">
+                            <Bouton
+                                variante="discret"
+                                desactive={page === 0}
+                                surClic={() => {
+                                    setPage(page - 1);
+                                }}
+                            >
+                                Précédente
+                            </Bouton>
+                            <Bouton
+                                variante="discret"
+                                desactive={page >= aVoter.length - 1}
+                                surClic={() => {
+                                    setPage(page + 1);
+                                }}
+                            >
+                                Suivante
+                            </Bouton>
+                        </div>
+                    </div>
+                )}
                 <Bouton
                     surClic={() => {
                         coup({ type: 'voter', refus: refuses });
