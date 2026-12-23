@@ -430,14 +430,14 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
 
     const role = prive.role ?? 'villageois';
     const entete = (
-        <p class="flex items-center gap-2 text-sm text-ardoise">
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ardoise">
             <span
-                class={`rounded-full border-2 border-encre px-2 font-semibold text-encre ${FONDS_ROLES[role]}`}
+                class={`shrink-0 rounded-full border-2 border-encre px-2 font-semibold whitespace-nowrap text-encre ${FONDS_ROLES[role]}`}
             >
                 <Icone trace={role} classe="mr-1 h-4 w-4" />
                 {NOMS_ROLES[role]}
             </span>
-            {!enVie && 'Tu es mort : plus un mot !'}
+            {!enVie && <span>Tu es mort : plus un mot !</span>}
             {secondes !== null &&
                 [
                     'debat',
@@ -479,7 +479,7 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
                             coup({ type: 'pret' });
                         }}
                     >
-                        J'ai compris
+                        J’ai compris
                     </Bouton>
                 )}
             </Cadre>

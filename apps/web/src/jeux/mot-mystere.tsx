@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, useSecondes } from './commun';
+import { compter } from '../typographie';
 
 type Indice = 'place' | 'present' | 'absent';
 
@@ -122,7 +123,7 @@ export function EcranMot({ salle }: PropsEcran) {
                     return (
                         <li
                             key={joueur.id}
-                            class={`flex flex-col items-center gap-3 rounded-2xl border-2 bg-surface p-4 ${vue.trouves.includes(joueur.id) ? 'border-lien' : 'border-brume'} ${joueur.connecte ? '' : 'opacity-60'}`}
+                            class={`flex min-w-0 flex-col items-center gap-3 rounded-2xl border-2 bg-surface p-4 ${vue.trouves.includes(joueur.id) ? 'border-lien' : 'border-brume'} ${joueur.connecte ? '' : 'opacity-60'}`}
                         >
                             <Grille
                                 lignes={(vue.grilles[joueur.id] ?? []).map(
@@ -138,8 +139,8 @@ export function EcranMot({ salle }: PropsEcran) {
                                           : 'grande'
                                 }
                             />
-                            <div class="flex min-w-0 flex-col items-center gap-1">
-                                <span class="flex items-center gap-2">
+                            <div class="flex w-full min-w-0 flex-col items-center gap-1">
+                                <span class="flex max-w-full min-w-0 items-center gap-2">
                                     <svg
                                         aria-hidden="true"
                                         viewBox="0 0 2 2"
@@ -157,7 +158,9 @@ export function EcranMot({ salle }: PropsEcran) {
                                             }
                                         />
                                     </svg>
-                                    <span class="truncate text-2xl font-bold">
+                                    <span
+                                        class={`truncate font-bold ${joueurs.length > 4 ? 'text-xl' : 'text-2xl'}`}
+                                    >
                                         {joueur.pseudo}
                                     </span>
                                 </span>
@@ -287,7 +290,7 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                 <p class="font-semibold">
                     Le mot était {vue.secret}.{' '}
                     {(vue.gains[id] ?? 0) > 0
-                        ? `Tu gagnes ${String(vue.gains[id])} points.`
+                        ? `Tu gagnes ${compter(vue.gains[id] ?? 0, 'point')}.`
                         : 'Pas de point cette fois.'}
                 </p>
             )}

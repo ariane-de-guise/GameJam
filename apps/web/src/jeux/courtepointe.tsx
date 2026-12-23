@@ -3,6 +3,7 @@ import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Entracte } from './entracte';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { compter, finir } from '../typographie';
 
 type Terrain = 'champ' | 'foret' | 'lac' | 'pre' | 'marais' | 'mine';
 
@@ -225,7 +226,7 @@ function Ligne({
     if (serre) {
         return (
             <div class="flex items-center gap-2">
-                <p class="w-11 shrink-0 text-xs leading-tight text-ardoise">
+                <p class="w-14 shrink-0 text-xs whitespace-nowrap text-ardoise">
                     {titre}
                 </p>
                 <ul class="grid min-w-0 flex-1 grid-cols-4 gap-1">
@@ -343,7 +344,7 @@ export function EcranCourtepointe({ salle }: PropsEcran) {
                     {consigne(joueurs, vue)}
                 </p>
                 <p class="text-2xl text-ardoise">
-                    {vue.pioche} dominos dans la pioche
+                    {compter(vue.pioche, 'domino')} dans la pioche
                 </p>
             </div>
             <div class="flex min-h-0 flex-1 items-start gap-8">
@@ -461,7 +462,7 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
         fantome[`${String(ancre[0] + dx)},${String(ancre[1] + dy)}`] =
             aPoser.carres[1];
     }
-    let texte = `${consigne(joueurs, vue)}.`;
+    let texte = finir(consigne(joueurs, vue));
     if (aPoser) {
         texte = 'À toi : touche une case, tourne, puis pose.';
     } else if (monTour) {
@@ -474,9 +475,8 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
     return (
         <Cadre>
             <p class="text-sm text-ardoise">
-                {vue.scores[id] ?? 0} point
-                {(vue.scores[id] ?? 0) > 1 ? 's' : ''} · {vue.pioche} dominos
-                dans la pioche
+                {compter(vue.scores[id] ?? 0, 'point')} ·{' '}
+                {compter(vue.pioche, 'domino')} dans la pioche
             </p>
             <div class="flex items-center gap-2">
                 {aPoser && (
@@ -485,7 +485,7 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
                         taille="h-7 w-7 text-xs"
                     />
                 )}
-                <p class="font-semibold leading-tight">{texte}</p>
+                <p class="min-w-0 leading-tight font-semibold">{texte}</p>
             </div>
             <div class="flex justify-center">
                 <DomaineVue
@@ -503,7 +503,7 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
                 />
             </div>
             {aPoser && (
-                <div class="grid grid-cols-3 gap-2 [&_button]:w-full [&_button]:px-1">
+                <div class="grid grid-cols-3 gap-2 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm">
                     <Bouton
                         variante="discret"
                         surClic={() => {

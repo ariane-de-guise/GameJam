@@ -113,3 +113,13 @@ Le client envoie un `ping` toutes les 30 secondes : Cloudflare coupe un WebSocke
 - `apps/serveur/src/temps-reel.ts` : le WebSocket, qui traduit les messages en appels à `Salles` et diffuse l'état.
 - `apps/serveur/src/jumelage.ts` : les jumelages en base.
 - `apps/web/src/temps-reel.ts` : le crochet `useSalle` des écrans.
+- `apps/web/src/typographie.ts` : la typographie des textes affichés, appliquée à tous les écrans au démarrage du client (`soignerLesTextes`).
+
+## Textes à l’écran
+
+- **Espaces insécables posées à l’affichage** : `soignerLesTextes` passe sur chaque texte rendu et lie « ? », « ! », « : », « ; » et les guillemets au mot voisin, ainsi qu’un nombre à son unité (« 20 s », « 5 pts », « 12 km », « 200 $ »). Les textes du code s’écrivent donc avec des espaces ordinaires ; ne pas y coller d’espace insécable à la main.
+- **Apostrophe typographique** (’) dans tous les textes affichés.
+- **Accord après un nombre** : `compter(1, 'carte')` donne « 1 carte », `compter(3, 'carte')` « 3 cartes ». Ne pas écrire un pluriel en dur après un nombre qui peut valoir 0 ou 1.
+- **Point final** : `finir(texte)` ajoute un point seulement si la phrase ne finit pas déjà par « . », « ? », « ! » ou « … ».
+- **Pseudos longs** : un pseudo peut compter 20 caractères sans espace. Sur la manette, les mots trop longs passent à la ligne (`break-words` sur la page) ; au téléviseur, les tuiles de joueur coupent le pseudo, les titres le laissent passer à la ligne.
+- **Classement final au téléviseur** (`apps/web/src/jeux/classement.tsx`) : au-delà de cinq joueurs, le podium se resserre, et au-delà de sept la liste passe sur trois colonnes, pour que douze joueurs tiennent au-dessus des boutons.

@@ -10,6 +10,7 @@ const CONFETTIS = Array.from({ length: 28 }, (_, rang) => ({
 }));
 const MEDAILLES = ['bg-[#f2d94a]', 'bg-[#cfd8e6]', 'bg-[#e0a878]'];
 const HAUTEURS = ['h-[11rem]', 'h-[8rem]', 'h-[6rem]'];
+const HAUTEURS_SERREES = ['h-[7.2rem]', 'h-[6.2rem]', 'h-[5.4rem]'];
 
 function couleurDe(joueurs: Participant[], id: string): string {
     const rang = joueurs.findIndex((joueur) => joueur.id === id);
@@ -38,11 +39,15 @@ export function Pastille({
     );
 }
 
+function dessous(grand: boolean, texte: string): boolean {
+    return !grand && texte.length > 12;
+}
+
 function tailleTexte(grand: boolean, texte: string): string {
-    if (grand || texte.length <= 9) {
-        return 'max-w-[50%]';
+    if (grand) {
+        return texte.length > 12 ? 'max-w-[45%] text-lg' : 'max-w-[50%]';
     }
-    return texte.length > 12 ? 'max-w-[38%] text-xs' : 'max-w-[50%] text-sm';
+    return texte.length > 9 ? 'max-w-[50%] text-sm' : 'max-w-[50%]';
 }
 
 function rangs(classement: string[], bilan: Bilan | null): number[] {
@@ -117,7 +122,7 @@ function Equipes({
                             {equipe.texte}
                         </p>
                         <ul
-                            class={`flex flex-col ${grand ? 'gap-[0.4rem] text-2xl' : 'gap-1 text-sm'}`}
+                            class={`flex flex-col ${grand ? (equipe.joueurs.length > 6 ? 'gap-[0.15rem] text-lg' : 'gap-[0.4rem] text-2xl') : 'gap-1 text-sm'}`}
                         >
                             {equipe.joueurs.map((id) => (
                                 <li
@@ -130,7 +135,9 @@ function Equipes({
                                             id={id}
                                             classe={
                                                 grand
-                                                    ? 'h-[2.2rem] w-[2.2rem] text-xl'
+                                                    ? equipe.joueurs.length > 6
+                                                        ? 'h-[1.5rem] w-[1.5rem] text-sm'
+                                                        : 'h-[2.2rem] w-[2.2rem] text-xl'
                                                     : 'h-6 w-6 text-xs'
                                             }
                                         />
@@ -165,12 +172,15 @@ function Marches({
     classement,
     bilan,
     places,
+    serre,
 }: {
     joueurs: Participant[];
     classement: string[];
     bilan: Bilan | null;
     places: number[];
+    serre: boolean;
 }) {
+    const hauteurs = serre ? HAUTEURS_SERREES : HAUTEURS;
     const ordre = [1, 0, 2].filter((rang) => classement[rang] !== undefined);
     return (
         <div class="flex items-end justify-center gap-[1.2rem]">
@@ -180,7 +190,7 @@ function Marches({
                 return (
                     <div
                         key={id}
-                        class="anim-entree flex w-[13rem] flex-col items-center gap-[0.5rem]"
+                        class={`anim-entree flex w-[13rem] flex-col items-center ${serre ? 'gap-[0.2rem]' : 'gap-[0.5rem]'}`}
                         style={{
                             animationDelay: `${String((2 - rang) * 0.25)}s`,
                         }}
@@ -189,30 +199,42 @@ function Marches({
                             joueurs={joueurs}
                             id={id}
                             classe={
-                                place === 0
-                                    ? 'anim-pop h-[5.5rem] w-[5.5rem] text-5xl shadow-petite'
-                                    : 'h-[4rem] w-[4rem] text-4xl'
+                                serre
+                                    ? place === 0
+                                        ? 'anim-pop h-[3.4rem] w-[3.4rem] text-3xl shadow-petite'
+                                        : 'h-[2.8rem] w-[2.8rem] text-2xl'
+                                    : place === 0
+                                      ? 'anim-pop h-[5.5rem] w-[5.5rem] text-5xl shadow-petite'
+                                      : 'h-[4rem] w-[4rem] text-4xl'
                             }
                         />
-                        <p class="max-w-full truncate font-titre text-3xl font-extrabold">
+                        <p
+                            class={`max-w-full truncate font-titre font-extrabold ${serre ? 'text-2xl' : 'text-3xl'}`}
+                        >
                             {pseudoDe(joueurs, id)}
                         </p>
                         <div
-                            class={`flex w-full flex-col items-center justify-start gap-[0.2rem] rounded-t-2xl border-2 border-b-0 border-encre px-[0.6rem] pt-[0.6rem] text-[#0b1220] ${MEDAILLES[place] ?? 'bg-surface'} ${HAUTEURS[place] ?? 'h-[5rem]'}`}
+                            class={`flex w-full flex-col items-center justify-start gap-[0.2rem] rounded-t-2xl border-2 border-b-0 border-encre px-[0.6rem] pt-[0.6rem] text-[#0b1220] ${MEDAILLES[place] ?? 'bg-surface'} ${hauteurs[place] ?? 'h-[4rem]'}`}
                         >
-                            <span class="font-titre text-5xl font-extrabold">
+                            <span
+                                class={`font-titre leading-none font-extrabold ${serre ? 'text-4xl' : 'text-5xl'}`}
+                            >
                                 {place + 1}
                             </span>
                             {bilan?.lignes[id] && (
-                                <span class="max-w-full truncate text-2xl font-bold">
+                                <span
+                                    class={`max-w-full text-center font-bold ${bilan.lignes[id].texte.length > 12 ? 'line-clamp-2 text-lg leading-tight' : 'truncate text-2xl'}`}
+                                >
                                     {bilan.lignes[id].texte}
                                 </span>
                             )}
-                            {bilan?.lignes[id]?.detail && place === 0 && (
-                                <span class="line-clamp-2 max-w-full text-center text-base leading-tight">
-                                    {bilan.lignes[id].detail}
-                                </span>
-                            )}
+                            {bilan?.lignes[id]?.detail &&
+                                place === 0 &&
+                                !serre && (
+                                    <span class="line-clamp-2 max-w-full text-center text-base leading-tight">
+                                        {bilan.lignes[id].detail}
+                                    </span>
+                                )}
                         </div>
                     </div>
                 );
@@ -260,9 +282,10 @@ export function Classement({
     const suivants = podium ? classement.slice(3) : classement;
     const decalage = podium ? 3 : 0;
 
+    const dense = suivants.length > (podium ? 4 : 8);
     return (
         <div
-            class={`relative flex min-h-0 flex-col ${grand ? 'gap-[1.2rem]' : 'gap-3'}`}
+            class={`relative flex flex-col ${grand ? 'min-h-0 gap-[1.2rem]' : 'shrink-0 gap-3'}`}
             aria-label="Classement"
         >
             {fete && <Confettis />}
@@ -273,7 +296,7 @@ export function Classement({
                     la partie est finie
                 </p>
                 <h2
-                    class={`anim-pop font-titre font-extrabold ${grand ? 'text-5xl' : 'text-2xl'}`}
+                    class={`anim-pop font-titre font-extrabold ${grand ? (titre.length > 30 ? 'text-4xl' : 'text-5xl') : 'text-2xl'}`}
                 >
                     {titre}
                 </h2>
@@ -290,12 +313,13 @@ export function Classement({
                         classement={classement}
                         bilan={bilan}
                         places={places}
+                        serre={suivants.length > 2}
                     />
                 </div>
             )}
             {!equipes && suivants.length > 0 && (
                 <ol
-                    class={`relative z-10 ${grand ? `grid gap-[0.6rem] text-2xl ${suivants.length === 1 ? 'mx-auto w-1/2 grid-cols-1' : 'grid-cols-2'}` : 'flex flex-col gap-2 text-base'}`}
+                    class={`relative z-10 ${grand ? `grid gap-[0.6rem] ${suivants.length === 1 ? 'mx-auto w-2/3 grid-cols-1 text-2xl' : dense ? 'grid-cols-3 text-xl' : 'grid-cols-2 text-2xl'}` : 'flex flex-col gap-2 text-base'}`}
                 >
                     {suivants.map((id, rang) => {
                         const place = places[rang + decalage] as number;
@@ -303,7 +327,7 @@ export function Classement({
                         return (
                             <li
                                 key={id}
-                                class={`anim-entree flex items-center rounded-2xl border-2 border-encre font-semibold ${place === 1 && !equipes && !personne ? 'bg-menthe shadow-autocollant' : 'bg-surface'} ${grand ? 'gap-[0.8rem] px-[1rem] py-[0.5rem]' : 'gap-3 px-3 py-2'}`}
+                                class={`anim-entree flex items-center rounded-2xl border-2 border-encre font-semibold ${place === 1 && !equipes && !personne ? 'bg-menthe shadow-autocollant' : 'bg-surface'} ${grand ? (dense ? 'gap-[0.6rem] px-[0.8rem] py-[0.3rem]' : 'gap-[0.8rem] px-[1rem] py-[0.5rem]') : 'gap-3 px-3 py-2'}`}
                                 style={{
                                     animationDelay: `${String(rang * 0.08)}s`,
                                 }}
@@ -323,18 +347,29 @@ export function Classement({
                                     }
                                 />
                                 <span class="flex min-w-0 flex-1 flex-col">
-                                    <span class="truncate">
+                                    <span
+                                        class={
+                                            grand
+                                                ? 'truncate'
+                                                : `leading-tight break-words ${pseudoDe(joueurs, id).length > 12 ? 'text-sm' : ''}`
+                                        }
+                                    >
                                         {pseudoDe(joueurs, id)}
                                     </span>
+                                    {ligne && dessous(grand, ligne.texte) && (
+                                        <span class="font-titre text-xs leading-tight font-extrabold">
+                                            {ligne.texte}
+                                        </span>
+                                    )}
                                     {ligne?.detail && (
                                         <span
-                                            class={`truncate font-normal text-ardoise ${grand ? 'text-lg' : 'text-xs'}`}
+                                            class={`font-normal text-ardoise ${grand ? (podium || dense ? `truncate ${dense ? 'text-base' : 'text-lg'}` : 'text-lg leading-tight') : 'text-xs leading-tight'}`}
                                         >
                                             {ligne.detail}
                                         </span>
                                     )}
                                 </span>
-                                {ligne && (
+                                {ligne && !dessous(grand, ligne.texte) && (
                                     <span
                                         class={`shrink-0 text-right font-titre leading-tight font-extrabold ${tailleTexte(grand, ligne.texte)}`}
                                     >
@@ -348,7 +383,7 @@ export function Classement({
             )}
             {(bilan?.faits ?? []).length > 0 && (
                 <ul
-                    class={`relative z-10 flex flex-wrap text-ardoise ${grand ? 'gap-x-[2rem] text-xl' : 'gap-x-4 text-xs'}`}
+                    class={`relative z-10 flex flex-wrap text-ardoise ${grand ? 'gap-x-[2rem] text-xl' : 'mt-1 gap-x-4 text-xs'}`}
                 >
                     {bilan?.faits?.map((fait) => (
                         <li key={fait}>{fait}</li>

@@ -223,7 +223,7 @@ export function ManetteSerpents({ salle, moi, envoyer }: PropsManette) {
         <Carte>
             <p class="font-titre text-2xl font-extrabold">
                 {monTour
-                    ? 'À toi!'
+                    ? 'À toi !'
                     : `Au tour de ${pseudoDe(salle.partie.joueurs, attendu ?? '')}`}
             </p>
             <p class="text-ardoise">

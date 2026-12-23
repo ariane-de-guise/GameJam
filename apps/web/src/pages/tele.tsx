@@ -164,7 +164,7 @@ function Partie({
         classement !== null,
     );
     return (
-        <main class="flex h-dvh flex-col gap-6 overflow-hidden p-8">
+        <main class="flex h-dvh flex-col gap-6 overflow-hidden p-8 break-words">
             <header class="relative flex items-baseline justify-between gap-8">
                 <h1 class="font-titre text-5xl font-extrabold">{nom}</h1>
                 <span class="rounded-full border-[0.12rem] border-brume px-[0.9rem] py-[0.1rem] text-xl text-ardoise">
@@ -186,7 +186,7 @@ function Partie({
             {classement ? (
                 <div
                     data-portee
-                    class="mx-auto flex min-h-0 w-full max-w-[62rem] flex-1 flex-col justify-center gap-[1.4rem]"
+                    class={`mx-auto flex min-h-0 w-full flex-1 flex-col justify-center gap-[1.4rem] ${classement.length > 7 ? 'max-w-[74rem]' : 'max-w-[62rem]'}`}
                 >
                     <Classement
                         joueurs={salle.partie.joueurs}
@@ -359,13 +359,13 @@ function Salon({ profil }: { profil: Profil }) {
                         </p>
                     ) : (
                         <ul
-                            class="flex flex-wrap gap-[0.5rem]"
+                            class={`flex flex-wrap ${salle.joueurs.length > 6 ? 'gap-[0.3rem]' : 'gap-[0.5rem]'}`}
                             aria-label="Joueurs"
                         >
                             {salle.joueurs.map((joueur) => (
                                 <li
                                     key={joueur.id}
-                                    class={`anim-pop flex items-center gap-[0.5rem] rounded-full border-[0.12rem] border-encre bg-surface py-[0.2rem] pr-[0.9rem] pl-[0.25rem] text-xl font-semibold ${joueur.connecte ? '' : 'opacity-50'}`}
+                                    class={`anim-pop flex items-center gap-[0.5rem] rounded-full border-[0.12rem] border-encre bg-surface py-[0.2rem] pr-[0.9rem] pl-[0.25rem] font-semibold ${salle.joueurs.length > 6 ? 'text-base' : 'text-xl'} ${joueur.connecte ? '' : 'opacity-50'}`}
                                 >
                                     <Pastille
                                         joueurs={salle.joueurs}

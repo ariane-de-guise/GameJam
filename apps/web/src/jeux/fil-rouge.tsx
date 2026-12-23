@@ -64,7 +64,7 @@ function Grille({
                 } else if (secrete !== undefined) {
                     style = `bg-surface text-encre ${LISERES[secrete] ?? ''}`;
                 }
-                const classes = `flex items-center justify-center text-center font-bold ${grande ? 'h-20 rounded-2xl border-4 px-2 text-2xl' : 'min-h-[min(3rem,calc((100dvh-19.5rem)/5))] rounded-lg border-2 text-[0.58rem] leading-tight tracking-tighter'} ${style}`;
+                const classes = `flex items-center justify-center text-center font-bold ${grande ? 'h-20 rounded-2xl border-4 px-2 text-2xl' : 'min-h-[min(3rem,calc((100dvh-19.5rem)/5))] rounded-lg border-2 text-[clamp(0.58rem,2.9vw,0.72rem)] leading-tight tracking-tighter'} ${style}`;
                 if (!surCase || vue.reveles[rang]) {
                     return (
                         <span key={mot} class={classes}>
@@ -101,7 +101,7 @@ function Equipes({
     return (
         <div class={`grid grid-cols-2 ${grande ? 'gap-6' : 'gap-3'}`}>
             {NOMS_EQUIPES.map((nom, equipe) => (
-                <div key={nom} class="flex flex-col gap-1">
+                <div key={nom} class="flex min-w-0 flex-col gap-1">
                     <p
                         class={`font-titre font-extrabold ${grande ? 'text-3xl' : 'text-lg'} ${grande ? (TEXTES_EQUIPES[equipe] ?? '') : ''}`}
                     >
@@ -109,7 +109,15 @@ function Equipes({
                         {vue.phase !== 'equipes' &&
                             ` · ${String(vue.restants[equipe] ?? 0)}`}
                     </p>
-                    <ul class={grande ? 'text-2xl' : 'text-sm'}>
+                    <ul
+                        class={
+                            grande
+                                ? joueurs.length > 6
+                                    ? 'text-lg leading-snug'
+                                    : 'text-2xl'
+                                : 'text-sm'
+                        }
+                    >
                         {joueurs
                             .filter(
                                 (joueur) => vue.equipes[joueur.id] === equipe,
@@ -117,7 +125,7 @@ function Equipes({
                             .map((joueur) => (
                                 <li
                                     key={joueur.id}
-                                    class={joueur.connecte ? '' : 'opacity-60'}
+                                    class={`truncate ${joueur.connecte ? '' : 'opacity-60'}`}
                                 >
                                     {joueur.pseudo}
                                     {vue.guides[equipe] === joueur.id &&
@@ -154,8 +162,8 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     const suites: Record<string, string> = {
         trouve: 'bien vu !',
         neutre: 'un mot neutre.',
-        adverse: "un mot de l'autre équipe.",
-        piege: "c'était le piège !",
+        adverse: 'un mot de l’autre équipe.',
+        piege: 'c’était le piège !',
     };
     return `${qui} désigne « ${dernier.mot} » : ${suites[dernier.action] ?? ''}`;
 }
@@ -350,7 +358,7 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                         coup({ type: 'passer' });
                     }}
                 >
-                    On s'arrête là
+                    On s’arrête là
                 </Bouton>
             )}
             {!jeGuide && (

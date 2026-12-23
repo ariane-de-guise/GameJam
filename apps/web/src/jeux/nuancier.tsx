@@ -188,7 +188,7 @@ function Selecteur({
     if (zone === null) {
         return (
             <div class="flex flex-col gap-2">
-                <p class="text-sm">Touche d'abord une région du nuancier.</p>
+                <p class="text-sm">Touche d’abord une région du nuancier.</p>
                 <div class="grid grid-cols-6 gap-1">
                     {Array.from(
                         { length: zonesParRangee * (RANGEES / ZONE_HAUTEUR) },
@@ -355,7 +355,7 @@ export function ManetteNuancier({ salle, moi, envoyer }: PropsManette) {
                         autoComplete="off"
                         maxLength={30}
                     />
-                    <Bouton type="submit">Donner l'indice</Bouton>
+                    <Bouton type="submit">Donner l’indice</Bouton>
                 </form>
                 {vue.etape === 2 && (
                     <Bouton

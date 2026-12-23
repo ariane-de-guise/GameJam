@@ -48,7 +48,7 @@ function titre(rangs: string[], joueur: string): string {
         return 'Président';
     }
     if (rang === rangs.length - 1) {
-        return "Trou d'cul";
+        return 'Trou d’cul';
     }
     if (rang === rangs.length - 2) {
         return 'Secrétaire';
@@ -91,7 +91,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
             .join(' · ');
     }
     if (!vue.dernier) {
-        return "Le trou d'cul ouvre la partie.";
+        return 'Le trou d’cul ouvre la partie.';
     }
     const qui = pseudoDe(joueurs, vue.dernier.joueur);
     const ouvre = vue.pli
@@ -265,7 +265,7 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
     } else if (vue.phase === 'echange') {
         consigne = 'Échange des cartes en cours.';
     } else if (vue.sortis.includes(id)) {
-        consigne = 'Tu es sorti. Bien joué!';
+        consigne = 'Tu es sorti. Bien joué !';
     } else if (monTour) {
         consigne = vue.pli
             ? `À toi : bats ${decrirePli(vue.pli)}, ou passe. ${AIDES[vue.pli.taille] ?? ''}`
@@ -275,10 +275,10 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
     return (
         <Cadre>
             <div class="flex items-baseline justify-between gap-3">
-                <p class="font-titre text-xl font-extrabold">
+                <p class="font-titre text-xl font-extrabold whitespace-nowrap max-[339px]:text-base">
                     {titre(vue.rangs, id) || `Manche ${String(vue.manche)}`}
                 </p>
-                <p class="shrink-0 text-sm whitespace-nowrap text-ardoise">
+                <p class="shrink-0 text-sm whitespace-nowrap text-ardoise max-[339px]:text-xs">
                     {vue.points[id] ?? 0} pt · manche {vue.manche} de{' '}
                     {vue.manches}
                 </p>

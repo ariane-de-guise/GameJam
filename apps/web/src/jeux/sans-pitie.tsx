@@ -162,7 +162,7 @@ function CarteVue({
 function recit(joueurs: Participant[], vue: VuePublique): string {
     const { dernier } = vue;
     if (vue.roulette) {
-        return `${pseudoDe(joueurs, vue.roulette)} choisit une couleur et pioche jusqu'à la trouver.`;
+        return `${pseudoDe(joueurs, vue.roulette)} choisit une couleur et pioche jusqu’à la trouver.`;
     }
     if (!dernier) {
         return 'La partie commence.';
@@ -387,14 +387,14 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
         consigne = 'Tu es éliminé. Sans pitié.';
     } else if (vue.roulette === id) {
         consigne =
-            "Roulette : choisis la couleur que tu pioches jusqu'à trouver.";
+            'Roulette : choisis la couleur que tu pioches jusqu’à trouver.';
     } else if (monTour && vue.penalite > 0) {
         consigne = `+${String(vue.penalite)} sur toi : réponds par une carte de pioche assez forte, ou pioche.`;
     } else if (monTour) {
         consigne =
             jouables.length > 0
                 ? 'À toi de jouer.'
-                : "Rien à jouer : pioche jusqu'à trouver.";
+                : 'Rien à jouer : pioche jusqu’à trouver.';
     }
 
     let format: 'm4' | 'm5' | 'm6' | 'm8' = 'm8';
@@ -432,7 +432,7 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
             {choisie && !choisie.couleur && (
                 <div class="flex flex-col gap-2">
                     <p class="text-sm font-semibold">
-                        Quelle couleur demandes-tu?
+                        Quelle couleur demandes-tu ?
                     </p>
                     <ChoixCouleur
                         surChoix={(couleur) => {
@@ -444,7 +444,7 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
             {choisie?.couleur && (
                 <div class="flex flex-col gap-2">
                     <p class="text-sm font-semibold">
-                        Avec qui échanges-tu ta main?
+                        Avec qui échanges-tu ta main ?
                     </p>
                     {adversaires.map((joueur) => (
                         <Bouton
@@ -509,7 +509,7 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                     )
                 }
             />
-            {vue.roulette !== id && (
+            {vue.roulette !== id && !elimine && (
                 <Bouton
                     variante="discret"
                     desactive={
