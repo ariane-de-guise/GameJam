@@ -120,20 +120,25 @@ function Equipes({
                             class={`flex flex-col ${grand ? 'gap-[0.4rem] text-2xl' : 'gap-1 text-sm'}`}
                         >
                             {equipe.joueurs.map((id) => (
-                                <li key={id} class="flex items-center gap-2">
-                                    <Pastille
-                                        joueurs={joueurs}
-                                        id={id}
-                                        classe={
-                                            grand
-                                                ? 'h-[2.2rem] w-[2.2rem] text-xl'
-                                                : 'h-6 w-6 text-xs'
-                                        }
-                                    />
-                                    <span class="min-w-0 flex-1 truncate font-semibold">
-                                        {pseudoDe(joueurs, id)}
+                                <li
+                                    key={id}
+                                    class="flex flex-wrap items-center justify-between gap-x-2"
+                                >
+                                    <span class="flex min-w-0 items-center gap-2">
+                                        <Pastille
+                                            joueurs={joueurs}
+                                            id={id}
+                                            classe={
+                                                grand
+                                                    ? 'h-[2.2rem] w-[2.2rem] text-xl'
+                                                    : 'h-6 w-6 text-xs'
+                                            }
+                                        />
+                                        <span class="truncate font-semibold">
+                                            {pseudoDe(joueurs, id)}
+                                        </span>
                                     </span>
-                                    <span class="shrink-0 text-ardoise">
+                                    <span class="ml-auto text-right text-ardoise">
                                         {[
                                             bilan.lignes[id]?.texte,
                                             bilan.lignes[id]?.detail,
