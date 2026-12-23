@@ -3,6 +3,7 @@ import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
 import { MainLibre } from './main-libre';
+import { compter, finir } from '../typographie';
 
 type Action = 'inverse' | 'stop' | 'echange' | 'liste';
 
@@ -103,7 +104,7 @@ function consigneCommune(joueurs: Participant[], vue: VuePublique): string {
         return `${qui} choisit la liste`;
     }
     if (vue.phase === 'jugement') {
-        return "L'arbitre réfléchit";
+        return 'L’arbitre réfléchit';
     }
     if (vue.phase === 'vote') {
         return 'À la table de voter';
@@ -126,7 +127,8 @@ export function EcranAbece({ salle }: PropsEcran) {
                     {consigneCommune(joueurs, vue)}
                 </p>
                 <p class="text-2xl text-ardoise">
-                    Manche {vue.manche} · {vue.objectif} manches pour gagner
+                    Manche {vue.manche} · {compter(vue.objectif, 'manche')} pour
+                    gagner
                 </p>
             </div>
             <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
@@ -364,7 +366,7 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
         }
     }
 
-    let consigne = `${consigneCommune(joueurs, vue)}.`;
+    let consigne = finir(consigneCommune(joueurs, vue));
     if (vue.phase === 'choix' && monTour) {
         consigne = 'Choisis la liste de cette manche.';
     } else if (vue.phase === 'tour' && monTour) {
@@ -374,7 +376,7 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
     } else if (vue.phase === 'vote' && !monTour) {
         consigne = vue.votes.includes(id)
             ? 'Vote enregistré.'
-            : "L'arbitre est absent : ce mot est-il valable ?";
+            : 'L’arbitre est absent : ce mot est-il valable ?';
     }
 
     return (

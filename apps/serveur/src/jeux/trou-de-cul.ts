@@ -355,7 +355,7 @@ function poser(
 
 export const trouDeCul = definirJeu<EtatTrou>({
     id: 'trou-de-cul',
-    nom: "Le Trou d'cul",
+    nom: 'Le Trou d’cul',
     joueursMin: 3,
     joueursMax: 5,
     options: REGLAGES,

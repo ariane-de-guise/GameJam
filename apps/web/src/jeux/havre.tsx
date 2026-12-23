@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { compter, finir } from '../typographie';
 
 const RESSOURCES = ['bois', 'argile', 'laine', 'ble', 'minerai'] as const;
 type Ressource = (typeof RESSOURCES)[number];
@@ -140,7 +141,7 @@ function dire(joueurs: Participant[], evenement: Evenement): string {
             evenement.autre === 'banque'
                 ? `${qui} échange avec la banque.`
                 : `${qui} et ${autre} échangent.`,
-        defausse: `${qui} défausse ${String(evenement.montant ?? 0)} cartes.`,
+        defausse: `${qui} défausse ${compter(evenement.montant ?? 0, 'carte')}.`,
     };
     return phrases[evenement.type] ?? '';
 }
@@ -416,7 +417,7 @@ export function EcranHavre({ salle }: PropsEcran) {
                                     {joueur.pseudo}
                                 </span>
                                 <span class="text-ardoise">
-                                    {fiche?.ressources ?? 0} cartes,{' '}
+                                    {compter(fiche?.ressources ?? 0, 'carte')},{' '}
                                     {fiche?.cartes ?? 0} progrès
                                 </span>
                                 <span class="font-bold tabular-nums">
@@ -645,7 +646,9 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
     return (
         <Cadre>
             <p class="flex items-baseline justify-between gap-2 leading-tight font-semibold">
-                <span class="min-w-0 truncate">{recit(joueurs, vue)}.</span>
+                <span class="min-w-0 truncate">
+                    {finir(recit(joueurs, vue))}
+                </span>
                 <span class="shrink-0 text-sm">{prive.points} pts</span>
             </p>
             {!grand && (
@@ -663,7 +666,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                 {RESSOURCES.map((ressource) => (
                     <span
                         key={ressource}
-                        class="flex min-w-0 items-baseline justify-center gap-1 rounded-md border border-encre px-0.5 leading-tight text-[#0f2240]"
+                        class="flex min-w-0 items-baseline justify-center gap-1 rounded-md border border-encre px-0.5 leading-tight text-[#0f2240] max-[339px]:gap-0.5 max-[339px]:tracking-tighter"
                         style={{ backgroundColor: COULEURS[ressource] }}
                     >
                         <span class="font-bold tabular-nums">
@@ -709,7 +712,8 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
             {du > 0 && (
                 <div class="flex flex-col gap-2">
                     <p class="text-sm font-semibold">
-                        Défausse {du} cartes ({total(donne)} choisies).
+                        Défausse {compter(du, 'carte')} ({total(donne)} sur {du}
+                        ).
                     </p>
                     <Compteurs
                         valeurs={donne}

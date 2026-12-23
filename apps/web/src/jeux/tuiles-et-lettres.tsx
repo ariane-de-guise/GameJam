@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { compter } from '../typographie';
 
 interface Tuile {
     id: string;
@@ -175,7 +176,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     if (dernier.action === 'echange') {
         return `${qui} échange des tuiles.`;
     }
-    return `${qui} pose ${dernier.mots.join(', ')} : ${String(dernier.points)} points.`;
+    return `${qui} pose ${dernier.mots.join(', ')} : ${compter(dernier.points, 'point')}.`;
 }
 
 export function EcranTuiles({ salle }: PropsEcran) {
@@ -336,8 +337,8 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
     return (
         <Cadre>
             <p class="text-sm text-ardoise">
-                {vue.scores[id] ?? 0} points · {vue.sac} tuile
-                {vue.sac > 1 ? 's' : ''} dans le sac
+                {compter(vue.scores[id] ?? 0, 'point')} ·{' '}
+                {compter(vue.sac, 'tuile')} dans le sac
             </p>
             <p class="font-semibold">{consigne}</p>
             <Plateau

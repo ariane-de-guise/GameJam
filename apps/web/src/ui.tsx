@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 export function Page({ children }: { children: ComponentChildren }) {
     return (
-        <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
+        <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6 break-words">
             <PleinEcran />
             {children}
         </main>
@@ -70,7 +70,7 @@ export function Bouton(props: {
             type={props.type ?? 'button'}
             disabled={props.desactive}
             onClick={props.surClic}
-            class={`${couleurs} min-h-11 rounded-xl border-2 border-encre px-4 py-2 font-semibold shadow-autocollant transition-[transform,box-shadow,background-color] duration-100 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-encre disabled:opacity-60 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-autocollant`}
+            class={`${couleurs} min-h-11 max-w-full rounded-xl border-2 border-encre px-4 py-2 font-semibold shadow-autocollant transition-[transform,box-shadow,background-color] duration-100 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-encre disabled:opacity-60 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-autocollant`}
         >
             {props.children}
         </button>

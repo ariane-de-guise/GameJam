@@ -152,7 +152,7 @@ export function Manette({ profil }: { profil: Profil }) {
             'Partie';
         const aMoi = aMonTour;
         return (
-            <main class="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
+            <main class="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden break-words">
                 <header
                     class={`relative flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre px-2 py-1 transition-colors duration-300 ${aMoi ? 'bg-menthe' : 'bg-surface'}`}
                 >
@@ -165,7 +165,9 @@ export function Manette({ profil }: { profil: Profil }) {
                             À toi !
                         </span>
                     )}
-                    <span class="shrink-0 text-xs text-ardoise">
+                    <span
+                        class={`shrink-0 text-xs text-ardoise ${aMoi && lien === 'ouvert' ? 'max-[339px]:hidden' : ''}`}
+                    >
                         {lien === 'ouvert' ? salle.code : 'Reconnexion…'}
                     </span>
                     <button
@@ -219,7 +221,7 @@ export function Manette({ profil }: { profil: Profil }) {
                     )}
                     {classement &&
                         (hote ? (
-                            <div class="relative z-10 grid grid-cols-2 !gap-2 !p-0">
+                            <div class="sticky bottom-0 z-10 grid grid-cols-2 !gap-2 rounded-xl bg-ciel/90 !px-0 !py-2">
                                 <Bouton
                                     surClic={() => {
                                         envoyer({ type: 'rejouer' });
@@ -244,7 +246,7 @@ export function Manette({ profil }: { profil: Profil }) {
                         ))}
                 </div>
                 {alerteVue && (
-                    <div class="pointer-events-none absolute inset-x-2 top-12 z-40">
+                    <div class="anim-entree pointer-events-none absolute inset-x-2 top-12 z-40 rounded-lg shadow-petite">
                         <Alerte message={erreur} />
                     </div>
                 )}
@@ -279,9 +281,9 @@ export function Manette({ profil }: { profil: Profil }) {
 
     return (
         <Page>
-            <header class="flex items-baseline justify-between gap-4">
+            <header class="flex items-baseline justify-between gap-2">
                 <Titre>Salle {salle.code}</Titre>
-                <span class="text-sm text-ardoise">
+                <span class="shrink-0 text-sm text-ardoise max-[339px]:text-xs">
                     {lien === 'ouvert' ? 'Connecté' : 'Reconnexion…'}
                 </span>
             </header>
@@ -326,7 +328,7 @@ export function Manette({ profil }: { profil: Profil }) {
                             classe="h-10 w-10 text-lg"
                         />
                         <span class="flex min-w-0 flex-1 flex-col">
-                            <span class="truncate font-semibold">
+                            <span class="leading-tight font-semibold break-words">
                                 {joueur.pseudo}
                                 {joueur.id === moi.id && ' (toi)'}
                                 {joueur.victoires > 0 &&
@@ -362,7 +364,10 @@ export function Manette({ profil }: { profil: Profil }) {
                 </p>
                 <p class="text-sm text-ardoise">
                     Avec la télécommande : choisis un jeu, lis sa fiche, puis
-                    appuie sur Jouer. Vous êtes {presents} dans la salle.
+                    appuie sur Jouer.{' '}
+                    {presents > 1
+                        ? `Vous êtes ${String(presents)} dans la salle.`
+                        : 'Tu es seul dans la salle pour l’instant.'}
                 </p>
             </Carte>
             {!salle.ecranConnecte && (

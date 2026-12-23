@@ -62,7 +62,7 @@ const VERDICTS: Record<EtatReponse, string> = {
 
 const TITRES = {
     ecriture: 'Une réponse par catégorie',
-    jugement: "L'arbitre corrige les copies",
+    jugement: 'L’arbitre corrige les copies',
     vote: 'À vous de juger, sur vos cellulaires',
     resultats: 'Les réponses',
     fini: 'Les réponses',
@@ -101,7 +101,9 @@ export function EcranBac({ salle }: PropsEcran) {
                 >
                     <thead>
                         <tr>
-                            <th class="w-1/4 font-titre text-4xl font-extrabold text-lien">
+                            <th
+                                class={`font-titre text-4xl font-extrabold text-lien ${joueurs.length > 6 ? 'w-1/4' : joueurs.length > 4 ? 'w-[30%]' : 'w-[38%]'}`}
+                            >
                                 {vue.lettre}
                             </th>
                             {joueurs.map((joueur, rang) => (
@@ -176,7 +178,7 @@ export function EcranBac({ salle }: PropsEcran) {
             <ul
                 class="grid gap-3"
                 style={{
-                    gridTemplateColumns: `repeat(${String(joueurs.length)}, minmax(0, 1fr))`,
+                    gridTemplateColumns: `repeat(${String(joueurs.length > 4 ? Math.ceil(joueurs.length / 2) : joueurs.length)}, minmax(0, 1fr))`,
                 }}
             >
                 {joueurs.map((joueur, rang) => {
@@ -359,7 +361,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                     {remplies} réponse{remplies > 1 ? 's' : ''} sur{' '}
                     {vue.categories.length}
                 </p>
-                <Bouton surClic={terminer}>J'ai fini</Bouton>
+                <Bouton surClic={terminer}>J’ai fini</Bouton>
             </Cadre>
         );
     }
@@ -380,10 +382,10 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
             <Cadre>
                 {entete}
                 <p class="font-semibold">
-                    L'arbitre est absent. Touche les réponses que tu refuses,
+                    L’arbitre est absent. Touche les réponses que tu refuses,
                     catégorie par catégorie, puis envoie ton vote.
                 </p>
-                <div class="flex flex-wrap gap-1.5">
+                <div class="flex flex-wrap gap-1">
                     {aVoter.map((groupe, rang) => (
                         <button
                             key={groupe.categorie}
@@ -393,7 +395,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                             onClick={() => {
                                 setPage(rang);
                             }}
-                            class={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-encre text-xs font-bold ${rang === page ? 'bg-bleu text-white' : groupe.proposees.some((reponse) => refuses.includes(reponse.id)) ? 'bg-[#ff9ec4] text-[#0f2240]' : 'bg-surface'}`}
+                            class={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-encre text-xs font-bold ${rang === page ? 'bg-bleu text-white' : groupe.proposees.some((reponse) => refuses.includes(reponse.id)) ? 'bg-[#ff9ec4] text-[#0f2240]' : 'bg-surface'}`}
                         >
                             {rang + 1}
                         </button>
@@ -621,7 +623,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
 
     let attendu = 'On attend les autres joueurs.';
     if (vue.phase === 'jugement') {
-        attendu = "L'arbitre corrige les copies.";
+        attendu = 'L’arbitre corrige les copies.';
     } else if (vue.phase === 'vote') {
         attendu = 'Vote envoyé. On attend les autres.';
     }

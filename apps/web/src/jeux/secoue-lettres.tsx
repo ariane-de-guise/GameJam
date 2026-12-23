@@ -667,7 +667,7 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
                             coup({ type: 'terminer' });
                         }}
                     >
-                        J'ai fini
+                        J’ai fini
                     </button>
                 )}
             </div>

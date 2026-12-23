@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre, Champ } from '../ui';
 import { pseudoDe, useSecondes } from './commun';
+import { compter } from '../typographie';
 
 interface VuePublique {
     phase: 'equipes' | 'indice' | 'reglage' | 'pari' | 'revelation' | 'fini';
@@ -139,7 +140,7 @@ function bilan(vue: VuePublique): string {
     const cartes = vue.cartes ?? 0;
     const reste =
         cartes > 1
-            ? `${String(cartes)} cartes à jouer`
+            ? `${compter(cartes, 'carte')} à jouer`
             : cartes === 1
               ? 'dernière carte'
               : 'terminé';
@@ -294,7 +295,7 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
         consigne =
             'Tu es le médium : donne un indice qui situe la zone verte entre les deux extrêmes.';
     } else if (vue.phase === 'reglage' && aMonEquipe && !medium) {
-        consigne = `« ${vue.indice} » : placez le curseur là où vous situez l'indice.`;
+        consigne = `« ${vue.indice} » : placez le curseur là où vous situez l’indice.`;
     } else if (vue.phase === 'reglage' && medium) {
         consigne =
             vue.cartes === null
@@ -330,7 +331,7 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
                         autoComplete="off"
                         maxLength={60}
                     />
-                    <Bouton type="submit">Donner l'indice</Bouton>
+                    <Bouton type="submit">Donner l’indice</Bouton>
                     <Bouton
                         variante="discret"
                         surClic={() => {
@@ -363,12 +364,12 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
                             coup({ type: 'valider' });
                         }}
                     >
-                        C'est notre réponse
+                        C’est notre réponse
                     </Bouton>
                 </>
             )}
             {vue.phase === 'pari' && !aMonEquipe && (
-                <div class="flex gap-2">
+                <div class="flex gap-2 [&_button]:px-2 [&_button]:whitespace-nowrap">
                     <div class="flex flex-1 flex-col">
                         <Bouton
                             surClic={() => {

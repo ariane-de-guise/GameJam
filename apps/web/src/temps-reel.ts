@@ -127,23 +127,23 @@ const ERREURS: Record<string, string> = {
     pseudo_invalide: 'Pseudo : 3 à 20 lettres, chiffres, tirets ou soulignés.',
     pseudo_pris: 'Ce pseudo est déjà pris dans cette salle.',
     deja_en_salle: 'Tu es déjà dans une salle.',
-    reserve_a_l_hote: "Seul l'hôte peut faire cela.",
+    reserve_a_l_hote: 'Seul l’hôte peut faire cela.',
     reserve_au_televiseur: 'Le jeu se choisit au téléviseur.',
-    joueur_introuvable: "Ce joueur n'est plus dans la salle.",
+    joueur_introuvable: 'Ce joueur n’est plus dans la salle.',
     partie_en_cours: 'Une partie est en cours dans cette salle.',
     nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',
-    pas_ton_tour: "Ce n'est pas ton tour.",
-    coup_invalide: "Ce coup n'est pas permis.",
+    pas_ton_tour: 'Ce n’est pas ton tour.',
+    coup_invalide: 'Ce coup n’est pas permis.',
     ouverture_insuffisante: 'Il faut au moins 51 points pour ouvrir.',
-    pas_ouvert: "Ouvre d'abord en étalant au moins 51 points.",
-    relance_invalide: "Ce montant de relance n'est pas permis.",
+    pas_ouvert: 'Ouvre d’abord en étalant au moins 51 points.',
+    relance_invalide: 'Ce montant de relance n’est pas permis.',
     mot_invalide: 'Écris un mot de 40 caractères au plus.',
     mauvaise_lettre: 'Ce mot ne commence pas par la lettre de ta carte.',
     derniere_carte_action:
         'On ne finit pas sur une carte Action : pioche une carte.',
     cible_invalide: 'Choisis un autre joueur.',
-    longueur_invalide: "Ce mot n'a pas le bon nombre de lettres.",
-    mot_inconnu: "Ce mot n'est pas dans le dictionnaire.",
+    longueur_invalide: 'Ce mot n’a pas le bon nombre de lettres.',
+    mot_inconnu: 'Ce mot n’est pas dans le dictionnaire.',
     deja_essaye: 'Tu as déjà essayé ce mot.',
     mot_trop_court: 'Il faut au moins 3 lettres.',
     deja_trouve: 'Tu as déjà trouvé ce mot.',
@@ -194,7 +194,7 @@ const ERREURS: Record<string, string> = {
 
 const RAISONS: Record<string, string> = {
     fermee: 'La salle a été fermée.',
-    expulse: "L'hôte t'a retiré de la salle.",
+    expulse: 'L’hôte t’a retiré de la salle.',
 };
 
 const DELAI_PING_MS = 30_000;

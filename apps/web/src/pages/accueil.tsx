@@ -5,7 +5,7 @@ const ECRANS = [
     {
         href: '/tele',
         nom: 'Téléviseur',
-        detail: "L'écran partagé, pour tout le salon.",
+        detail: 'L’écran partagé, pour tout le salon.',
         etiquette: 'Écran',
         couleur: 'bg-azur',
         admin: false,
@@ -21,7 +21,7 @@ const ECRANS = [
     {
         href: '/admin',
         nom: 'Invitations',
-        detail: "Créer et révoquer les liens d'inscription.",
+        detail: 'Créer et révoquer les liens d’inscription.',
         etiquette: 'Administration',
         couleur: 'bg-lavande',
         admin: true,
