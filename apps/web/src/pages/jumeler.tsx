@@ -30,7 +30,7 @@ export function Jumeler() {
                 <Carte>
                     <p>
                         Le téléviseur ouvre une salle dans quelques secondes.
-                        Rejoins-la avec le code qu'il affiche.
+                        Rejoins-la avec le code qu’il affiche.
                     </p>
                 </Carte>
                 <a href="/manette" class="font-semibold text-lien">
@@ -46,7 +46,7 @@ export function Jumeler() {
             <Carte>
                 <p class="text-sm text-ardoise">
                     Le téléviseur utilisera ton compte pour afficher les salles.
-                    Ne connecte qu'un écran que tu as sous les yeux.
+                    Ne connecte qu’un écran que tu as sous les yeux.
                 </p>
                 <form
                     class="flex flex-col gap-4"

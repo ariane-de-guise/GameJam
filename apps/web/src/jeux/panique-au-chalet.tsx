@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { finir } from '../typographie';
 
 interface Hypothese {
     suspect: string;
@@ -139,7 +140,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     const qui = pseudoDe(joueurs, vue.tour);
     if (vue.phase === 'fini') {
         return vue.gagnant
-            ? `${pseudoDe(joueurs, vue.gagnant)} a résolu l'affaire !`
+            ? `${pseudoDe(joueurs, vue.gagnant)} a résolu l’affaire !`
             : 'Personne n’a trouvé : le coupable court toujours.';
     }
     if (vue.phase === 'refutation') {
@@ -305,7 +306,7 @@ export function EcranChalet({ salle }: PropsEcran) {
                 <div class="flex min-w-0 flex-1 flex-col gap-3 text-lg">
                     {vue.solution && (
                         <p class="text-2xl font-bold">
-                            C'était {phrase(vue.solution)}.
+                            C’était {phrase(vue.solution)}.
                         </p>
                     )}
                     {vue.hypothese && !vue.solution && (
@@ -329,7 +330,7 @@ export function EcranChalet({ salle }: PropsEcran) {
                             return (
                                 <li
                                     key={suspect}
-                                    class={`flex items-center gap-2 ${elimine ? 'line-through opacity-50' : ''} ${joueur && !joueur.connecte ? 'opacity-60' : ''}`}
+                                    class={`flex min-w-0 items-center gap-2 ${elimine ? 'line-through opacity-50' : ''} ${joueur && !joueur.connecte ? 'opacity-60' : ''}`}
                                 >
                                     <svg
                                         aria-hidden="true"
@@ -343,7 +344,7 @@ export function EcranChalet({ salle }: PropsEcran) {
                                             fill={couleurDe(suspect)}
                                         />
                                     </svg>
-                                    <span>
+                                    <span class="min-w-0">
                                         <span class="font-bold">
                                             {nom(suspect)}
                                         </span>{' '}
@@ -394,7 +395,7 @@ function Choix({
                         onClick={() => {
                             surChoix(carte);
                         }}
-                        class={`min-h-9 min-w-0 truncate rounded-lg border-2 border-encre px-1 text-sm font-semibold ${carte === choisie ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                        class={`min-h-9 min-w-0 truncate rounded-lg border-2 border-encre px-1 text-sm font-semibold max-[339px]:text-xs ${carte === choisie ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                     >
                         {nom(carte)}
                     </button>
@@ -531,7 +532,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                 <div class="text-sm leading-tight">
                     {vue.journal.length === 0 ? (
                         <p class="text-ardoise">
-                            Aucune hypothèse pour l'instant.
+                            Aucune hypothèse pour l’instant.
                         </p>
                     ) : (
                         <Journal
@@ -547,7 +548,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                         <p class="leading-tight font-semibold">
                             {vue.elimines.includes(id)
                                 ? 'Ton accusation était fausse : tu ne joues plus, mais tu montres encore tes cartes.'
-                                : `${recit(joueurs, vue)}.`}
+                                : finir(recit(joueurs, vue))}
                         </p>
                     )}
                     {monSuspect && !accusation && (
@@ -571,7 +572,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                                 ` · ${nom(maPosition)}`}
                         </p>
                     )}
-                    {vue.solution && <p>C'était {phrase(vue.solution)}.</p>}
+                    {vue.solution && <p>C’était {phrase(vue.solution)}.</p>}
                     {vue.hypothese && !vue.solution && (
                         <p class="text-sm">{phrase(vue.hypothese)} ?</p>
                     )}
@@ -725,7 +726,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                     {peutAccuser && accusation && (
                         <div class="flex flex-col gap-1.5">
                             <p class="text-sm leading-tight font-semibold">
-                                Accusation : une erreur t'élimine.
+                                Accusation : une erreur t’élimine.
                             </p>
                             <Choix
                                 titre="Qui ?"

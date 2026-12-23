@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { finir } from '../typographie';
 
 interface Evenement {
     type: string;
@@ -959,7 +960,7 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
                             </p>
                             {actionsDe(choisi).length === 0 ? (
                                 <p class="text-xs text-ardoise">
-                                    Rien à faire sur ce bien pour l'instant.
+                                    Rien à faire sur ce bien pour l’instant.
                                 </p>
                             ) : (
                                 <div class="grid grid-cols-2 gap-1">
@@ -997,7 +998,7 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
                     <p class="leading-tight font-semibold">
                         {vue.faillis.includes(id)
                             ? 'Tu as fait faillite : la partie continue sans toi.'
-                            : `${recit(joueurs, vue)}.`}
+                            : finir(recit(joueurs, vue))}
                     </p>
                     {monTour && phase === 'lancer' && !echange && (
                         <div class="flex flex-col gap-2">

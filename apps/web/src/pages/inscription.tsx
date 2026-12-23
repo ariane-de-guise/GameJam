@@ -50,7 +50,7 @@ export function Inscription({ jeton }: { jeton: string }) {
                 <Titre>Lien non valide</Titre>
                 <Carte>
                     <p>
-                        Ce lien d'invitation a déjà servi, a expiré ou a été
+                        Ce lien d’invitation a déjà servi, a expiré ou a été
                         révoqué. Demande un nouveau lien.
                     </p>
                 </Carte>

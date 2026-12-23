@@ -3,6 +3,7 @@ import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
 import { Songe } from './songes';
+import { finir } from '../typographie';
 
 interface VuePublique {
     phase: 'recit' | 'choix' | 'vote' | 'bilan' | 'fini';
@@ -241,7 +242,7 @@ export function ManetteSonge({ salle, moi, envoyer }: PropsManette) {
         vue.phase === 'choix' && !jeConte && !vue.proposes.includes(id);
     const aVoter =
         vue.phase === 'vote' && !jeConte && !vue.votants.includes(id);
-    let consigne = `${titre(joueurs, vue)}.`;
+    let consigne = finir(titre(joueurs, vue));
     if (aRaconter) {
         consigne =
             'Choisis une image et donne-lui un titre : ni trop évident, ni trop obscur.';

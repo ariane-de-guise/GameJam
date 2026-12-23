@@ -26,10 +26,10 @@ export interface InvitationCreee {
 const MESSAGES: Record<string, string> = {
     identifiants: 'Identifiant ou mot de passe incorrect.',
     trop_de_tentatives: 'Trop de tentatives. Réessaie dans 15 minutes.',
-    invitation: "Ce lien d'invitation n'est plus valide.",
+    invitation: 'Ce lien d’invitation n’est plus valide.',
     pseudo_pris: 'Ce pseudo est déjà pris.',
     courriel_pris: 'Ce courriel a déjà un compte.',
-    interdit: "Tu n'as pas accès à cette page.",
+    interdit: 'Tu n’as pas accès à cette page.',
     code_inconnu: 'Ce code est inconnu ou a expiré.',
 };
 

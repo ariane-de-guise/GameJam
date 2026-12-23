@@ -4,6 +4,7 @@ import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, useSecondes } from './commun';
 import { TERRES } from './monde';
 import { CarteGoogle, Rue } from './rue';
+import { compter } from '../typographie';
 
 interface Position {
     lat: number;
@@ -173,11 +174,11 @@ export function EcranGeo({ salle }: PropsEcran) {
                     />
                 )}
                 {vue.lieu && (
-                    <div class="min-w-0 flex-1">
+                    <div class="h-full min-h-0 min-w-0 flex-1 [&>svg]:h-full">
                         {vue.rue ? (
                             <CarteGoogle
                                 epingles={epingles}
-                                classe="h-[27rem] w-full rounded-2xl"
+                                classe="h-full max-h-[27rem] w-full rounded-2xl"
                                 repli={
                                     <Carte
                                         cadrage={MONDE}
@@ -210,7 +211,9 @@ export function EcranGeo({ salle }: PropsEcran) {
             </div>
             {vue.lieu && (
                 <>
-                    <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xl">
+                    <ul
+                        class={`flex shrink-0 flex-wrap gap-x-6 gap-y-1 ${joueurs.length > 5 ? 'text-lg' : 'text-xl'}`}
+                    >
                         {joueurs.map((joueur, rang) => {
                             const reponse = vue.reponses?.[joueur.id];
                             return (
@@ -248,7 +251,7 @@ export function EcranGeo({ salle }: PropsEcran) {
                             );
                         })}
                     </ul>
-                    <p class="text-base text-ardoise">
+                    <p class="shrink-0 text-base text-ardoise">
                         <Credit lieu={vue.lieu} />
                     </p>
                 </>
@@ -278,7 +281,8 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
 
     const entete = (
         <p class="text-sm text-ardoise">
-            Manche {vue.manche} de {vue.manches} · {vue.points[id] ?? 0} points
+            Manche {vue.manche} de {vue.manches} ·{' '}
+            {compter(vue.points[id] ?? 0, 'point')}
             {vue.phase === 'devine' &&
                 secondes !== null &&
                 ` · ${String(secondes)} s`}
@@ -329,7 +333,7 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                 <p class="font-semibold">
                     {vue.lieu.nom}.{' '}
                     {reponse
-                        ? `Tu étais à ${String(reponse.km)} km : ${String(vue.gains[id] ?? 0)} points.`
+                        ? `Tu étais à ${String(reponse.km)} km : ${compter(vue.gains[id] ?? 0, 'point')}.`
                         : 'Tu n’as pas répondu.'}
                 </p>
                 {photo}
@@ -441,7 +445,7 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                                 }
                             }}
                         >
-                            C'est ici
+                            C’est ici
                         </Bouton>
                     </div>
                 </div>

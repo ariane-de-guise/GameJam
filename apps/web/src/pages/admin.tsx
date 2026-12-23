@@ -7,6 +7,13 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-CA', {
     timeStyle: 'short',
 });
 
+function dater(texte: string): string {
+    return FORMAT_DATE.format(new Date(texte)).replace(
+        /(\d) h (\d)/,
+        '$1\u00a0h\u00a0$2',
+    );
+}
+
 function etatDe(invitation: Invitation): string {
     if (invitation.utiliseeLe) {
         return `Utilisée par ${invitation.utiliseePar ?? 'un compte supprimé'}`;
@@ -14,7 +21,7 @@ function etatDe(invitation: Invitation): string {
     if (new Date(invitation.expireLe) <= new Date()) {
         return 'Expirée';
     }
-    return `Valide jusqu'au ${FORMAT_DATE.format(new Date(invitation.expireLe))}`;
+    return `Valide jusqu’au ${dater(invitation.expireLe)}`;
 }
 
 export function Admin() {
@@ -109,10 +116,7 @@ export function Admin() {
                                 {etatDe(invitation)}
                             </span>
                             <span class="text-sm text-ardoise">
-                                Créée le{' '}
-                                {FORMAT_DATE.format(
-                                    new Date(invitation.creeLe),
-                                )}
+                                Créée le {dater(invitation.creeLe)}
                                 {invitation.role === 'admin' &&
                                     ' · administration'}
                             </span>

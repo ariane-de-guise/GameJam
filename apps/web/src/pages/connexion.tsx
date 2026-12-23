@@ -54,7 +54,7 @@ export function Connexion({ suite }: { suite: string }) {
                 </form>
             </Carte>
             <p class="text-sm text-ardoise">
-                Pas de compte? L'inscription se fait par lien d'invitation.
+                Pas de compte ? L’inscription se fait par lien d’invitation.
             </p>
         </Page>
     );

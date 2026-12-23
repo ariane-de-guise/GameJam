@@ -597,7 +597,9 @@ function Detail({
                             </span>
                         ))}
                     </p>
-                    <h2 class="font-titre text-6xl font-extrabold">
+                    <h2
+                        class={`font-titre font-extrabold ${jeu.nom.length > 16 ? 'text-5xl' : 'text-6xl'}`}
+                    >
                         {jeu.nom}
                     </h2>
                     <p class="font-main text-3xl text-lien">{fiche.accroche}</p>
@@ -638,7 +640,7 @@ function Detail({
                                     </span>
                                 )}
                             </div>
-                            <p class="min-h-[1.6rem] truncate text-lg text-ardoise">
+                            <p class="line-clamp-2 min-h-[1.6rem] text-lg leading-snug text-ardoise">
                                 {resume}
                             </p>
                         </div>
@@ -646,8 +648,8 @@ function Detail({
                     <p class="min-h-[1.8rem] text-xl text-ardoise">
                         {erreur ||
                             (possible
-                                ? `Vous êtes ${String(presents)} : c’est parti !`
-                                : `Il faut ${joueurs} : vous êtes ${String(presents)}.`)}
+                                ? `${presents > 1 ? `Vous êtes ${String(presents)}` : 'Un joueur'} : c’est parti !`
+                                : `Il faut ${joueurs} : ${presents > 1 ? `vous êtes ${String(presents)}` : presents === 1 ? 'il n’y a qu’un joueur' : 'personne n’a encore rejoint la salle'}.`)}
                     </p>
                     <BoutonTele
                         nom="jouer"

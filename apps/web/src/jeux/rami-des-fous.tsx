@@ -4,6 +4,7 @@ import { Bouton, Carte as Cadre } from '../ui';
 import { type Carte, CarteVue, nomDeCarte, nomDeValeur } from './cartes';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
 import { MainLibre } from './main-libre';
+import { compter } from '../typographie';
 
 interface Pose {
     carte: Carte;
@@ -221,7 +222,7 @@ export function EcranRami({ salle }: PropsEcran) {
                             return (
                                 <li
                                     key={joueur.id}
-                                    class={`flex flex-col rounded-[0.9rem] border-[0.15rem] px-4 py-2 ${joueur.id === vue.tour ? 'border-lien bg-surface' : 'border-brume'}`}
+                                    class={`flex flex-col rounded-[0.9rem] border-[0.15rem] px-4 ${joueurs.length > 4 ? 'py-1' : 'py-2'} ${joueur.id === vue.tour ? 'border-lien bg-surface' : 'border-brume'}`}
                                 >
                                     <span class="flex items-center gap-3 text-2xl font-bold">
                                         <span
@@ -242,8 +243,13 @@ export function EcranRami({ salle }: PropsEcran) {
                                             {vue.objectif}
                                         </span>
                                     </span>
-                                    <span class="text-lg text-ardoise">
-                                        {vue.tailles[joueur.id] ?? 0} cartes
+                                    <span
+                                        class={`leading-tight text-ardoise ${joueurs.length > 4 ? 'text-base' : 'text-lg'}`}
+                                    >
+                                        {compter(
+                                            vue.tailles[joueur.id] ?? 0,
+                                            'carte',
+                                        )}
                                         {programme
                                             ? ` · révélé : ${texteProgramme(programme)}`
                                             : ' · programme secret'}
@@ -252,13 +258,17 @@ export function EcranRami({ salle }: PropsEcran) {
                             );
                         })}
                     </ul>
-                    {vue.defausse && (
-                        <div class="flex items-center gap-4 text-xl text-ardoise">
+                    <div class="flex items-center gap-4 text-xl text-ardoise">
+                        {vue.defausse && (
                             <CarteVue carte={vue.defausse} taille="moyenne" />
-                            Carte visible
-                        </div>
-                    )}
-                    <p class="text-xl text-ardoise">{recit(joueurs, vue)}</p>
+                        )}
+                        <p class="flex min-w-0 flex-col leading-snug">
+                            {vue.defausse && <span>Carte visible</span>}
+                            <span class="text-encre">
+                                {recit(joueurs, vue)}
+                            </span>
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>

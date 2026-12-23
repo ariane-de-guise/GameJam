@@ -4,6 +4,7 @@ import { Bouton, Carte as Cadre } from '../ui';
 import { type Carte, CarteVue } from './cartes';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
 import { MainLibre } from './main-libre';
+import { compter } from '../typographie';
 
 interface Resultat {
     gains: Record<string, number>;
@@ -59,7 +60,7 @@ function gagnants(joueurs: Participant[], resultat: Resultat): string {
         .filter(([, gain]) => gain > 0)
         .map(
             ([joueur, gain]) =>
-                `${pseudoDe(joueurs, joueur)} gagne ${String(gain)} jetons`,
+                `${pseudoDe(joueurs, joueur)} gagne ${compter(gain, 'jeton')}`,
         )
         .join(' · ');
 }
@@ -151,7 +152,7 @@ export function EcranPoker({ salle }: PropsEcran) {
                     return (
                         <li
                             key={joueur.id}
-                            class={`flex flex-col gap-1 rounded-2xl border-2 bg-surface p-3 ${enCours && vue.tour === joueur.id ? 'border-lien' : 'border-brume'} ${efface ? 'opacity-50' : ''}`}
+                            class={`flex min-w-0 flex-col gap-1 rounded-2xl border-2 bg-surface p-3 ${enCours && vue.tour === joueur.id ? 'border-lien' : 'border-brume'} ${efface ? 'opacity-50' : ''}`}
                         >
                             <span class="flex items-center gap-2">
                                 <svg
@@ -170,23 +171,23 @@ export function EcranPoker({ salle }: PropsEcran) {
                                         }
                                     />
                                 </svg>
-                                <span class="truncate text-xl font-bold">
+                                <span class="min-w-0 truncate text-xl font-bold">
                                     {joueur.pseudo}
                                 </span>
                                 {vue.donneur === joueur.id && (
-                                    <span class="rounded-full border-2 border-brume px-2 text-sm">
+                                    <span class="shrink-0 rounded-full border-2 border-brume px-2 text-sm">
                                         D
                                     </span>
                                 )}
                             </span>
                             <span class="text-lg">
-                                {vue.jetons[joueur.id] ?? 0} jetons
+                                {compter(vue.jetons[joueur.id] ?? 0, 'jeton')}
                             </span>
                             <span class="min-h-7 text-lg text-ardoise">
                                 {statut(vue, joueur.id)}
                             </span>
                             {montree && (
-                                <span class="flex items-center gap-2">
+                                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                     {montree.cartes.map((carte) => (
                                         <CarteVue
                                             key={carte.id}
@@ -226,13 +227,13 @@ export function ManettePoker({ salle, moi, envoyer }: PropsManette) {
 
     let consigne = `À ${pseudoDe(joueurs, vue.tour)} de parler.`;
     if (elimine) {
-        consigne = "Tu n'as plus de jetons : tu regardes la fin de la partie.";
+        consigne = 'Tu n’as plus de jetons : tu regardes la fin de la partie.';
     } else if (vue.phase !== 'encheres') {
         consigne = vue.resultat ? gagnants(joueurs, vue.resultat) : '';
     } else if (monTour) {
         consigne =
             prive.aSuivre > 0
-                ? `À toi : ${String(prive.aSuivre)} jetons pour suivre.`
+                ? `À toi : ${compter(prive.aSuivre, 'jeton')} pour suivre.`
                 : 'À toi de parler.';
     } else if (vue.couches.includes(id)) {
         consigne = 'Tu es couché pour cette main.';
@@ -255,7 +256,9 @@ export function ManettePoker({ salle, moi, envoyer }: PropsManette) {
                         <CarteVue carte={carte} taille="moyenne" />
                     )}
                 />
-                <p class="text-lg font-bold">{vue.jetons[id] ?? 0} jetons</p>
+                <p class="text-lg font-bold">
+                    {compter(vue.jetons[id] ?? 0, 'jeton')}
+                </p>
             </div>
             {monTour && (
                 <div class="flex flex-col gap-2">
