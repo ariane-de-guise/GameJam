@@ -10,7 +10,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@anthropic-ai/sdk": "^1.22.0",
+        "@anthropic-ai/sdk": "^1.25.0",
         "@fastify/cookie": "^11.1.6",
         "@fastify/static": "^11.0.0",
         "@fastify/websocket": "^11.3.8",
@@ -23,6 +23,6 @@
         "@types/node": "^22.20.8",
         "@types/pg": "^8.23.1",
         "@types/ws": "^8.18.2",
-        "ws": "^8.23.3"
+        "ws": "^8.23.4"
     }
 }
